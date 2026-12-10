@@ -34,6 +34,56 @@ function getKey(): string {
   return key;
 }
 
+/** One row from Helius /v1/wallet/{address}/transfers. One transaction can produce several rows. */
+export interface HeliusTransfer {
+  signature: string;
+  timestamp: number; // unix seconds
+  direction?: string | null; // "in" | "out" observed; anything else is treated as unknown
+  counterparty?: string | null;
+  mint?: string | null;
+  symbol?: string | null;
+  amount?: number | null;
+  amountRaw?: string | null;
+  decimals?: number | null;
+  feePayer?: string | null;
+}
+
+export interface HeliusTransfersPage {
+  rows: HeliusTransfer[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+const TRANSFERS_PAGE_SIZE = 20;
+
+/**
+ * Fetch one page of transfers, newest first. Pagination uses `before=<nextCursor>`;
+ * Helius ignores a `cursor=` param and silently returns page 1 again (checked 2026-12-10).
+ * `limit` counts transactions, so a page can hold more than 20 rows.
+ */
+export async function fetchTransfers(address: string, cursor?: string | null): Promise<HeliusTransfersPage> {
+  const key = getKey();
+  let url = `${BASE_URL}/wallet/${encodeURIComponent(address)}/transfers?limit=${TRANSFERS_PAGE_SIZE}`;
+  if (cursor) url += `&before=${encodeURIComponent(cursor)}`;
+
+  const body = await fetchJson<{ data?: unknown; pagination?: { hasMore?: boolean; nextCursor?: string | null } }>("helius", url, {
+    headers: { "X-Api-Key": key },
+    timeoutMs: TIMEOUT_MS,
+    attempts: ATTEMPTS,
+  });
+  if (!body || !Array.isArray(body.data)) {
+    throw new ProviderError("helius", "BAD_RESPONSE", "Transfer provider returned an unexpected shape.", 200, {
+      upstreamStatus: 200,
+      upstreamBody: JSON.stringify(body).slice(0, 300),
+    });
+  }
+  const rows = (body.data as HeliusTransfer[]).filter(
+    (r) => r && typeof r.signature === "string" && typeof r.timestamp === "number",
+  );
+  const hasMore = Boolean(body.pagination?.hasMore && body.pagination?.nextCursor);
+  return { rows, hasMore, nextCursor: hasMore ? (body.pagination!.nextCursor as string) : null };
+}
+
 export async function fetchWalletBalances(address: string): Promise<HeliusBalance[]> {
   const key = getKey();
   const all: HeliusBalance[] = [];
