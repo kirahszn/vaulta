@@ -72,7 +72,7 @@ export default function Home() {
                 <ErrorCard error={{ code: "MISSING_ADDRESS", message: inputError }} />
               </div>
             )}
-            <WalletView key={query.id} address={query.address} />
+            <WalletView key={query.id} address={query.address} onReset={reset} />
           </>
         )}
       </main>
@@ -203,7 +203,7 @@ function useIsDesktop(): boolean {
  * One loaded wallet. Desktop: Activity as the main column, Holdings and Monthly beside it.
  * Phone: tabs, Activity first. On phones, Holdings and Monthly load only once opened.
  */
-function WalletView({ address }: { address: string }) {
+function WalletView({ address, onReset }: { address: string; onReset: () => void }) {
   const portfolio = usePortfolio(address);
   const isDesktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>("activity");
@@ -217,6 +217,26 @@ function WalletView({ address }: { address: string }) {
 
   // Phones show only the selected tab; desktops show every section.
   const visible = (t: Tab) => (tab === t ? "" : "hidden lg:block");
+
+  // A bad address fails everywhere the same way: say it once.
+  if (portfolio.state.status === "error" && portfolio.state.error.code === "INVALID_ADDRESS") {
+    return (
+      <div className="mx-auto max-w-lg pt-16">
+        <ErrorCard
+          error={portfolio.state.error}
+          action={
+            <button
+              type="button"
+              onClick={onReset}
+              className="rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98]"
+            >
+              Try another address
+            </button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -300,7 +320,7 @@ function WalletHeader({ address, portfolio }: { address: string; portfolio: Port
         </div>
         <p className="mt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Total value</p>
         {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-12 w-44 animate-pulse rounded bg-sunken" />}
-        {portfolio.status === "error" && <p className="mt-1 font-serif text-5xl text-ink-3">—</p>}
+        {portfolio.status === "error" && <p className="mt-2 text-sm text-ink-2">Unavailable right now. See Holdings below.</p>}
         {portfolio.status === "done" && (
           <p className="tabular mt-1 font-serif text-5xl leading-none text-ink sm:text-6xl">
             <Money value={portfolio.data.totalUsd} />

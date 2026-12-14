@@ -8,9 +8,13 @@ See what a Solana wallet holds, what moved, and what it was worth then vs now.
 
 Paste any Solana wallet address. It's read-only: no wallet connection, no signing.
 
-- **Holdings:** current SOL and token balances, with price, USD value and a wallet total.
-- **Activity:** every incoming and outgoing transfer. Each one shows its USD value **on the day it happened** ("worth then") next to its value **today** ("worth now"). Transfers are grouped by transaction and link to Solscan.
-- **Summary:** pick a month and get one plain-English line, such as "In June you received $0.78 and sent $1.49 across 3 transactions." Below it are totals and a per-token table of what was received, sent, and the net change.
+- **Activity:** every incoming and outgoing transfer, grouped by day and written in plain English ("Received SOL", "Sent USDC", "Swapped SOL for USDC"). Each amount shows its USD value **on the day it happened** next to its value **today**, with the percent change. Tap a transaction for the exact time, addresses and a Solscan link.
+- **Holdings:** current SOL and token balances with price and USD value, the wallet total, and a bar showing how the value is split.
+- **Monthly:** pick a month and get one plain-English line, such as "In June you received $0.78 and sent $1.49 across 3 transactions." Below it are money in, money out, and a per-token table of what was received, sent, and the net change.
+
+On a computer all three sit on one screen, with Activity as the main column. On a phone they are tabs, Activity first.
+
+Swaps are not labelled by the data provider, so Vaulta detects them: a transaction where exactly one token leaves the wallet and a different token arrives is shown as a swap.
 
 Missing data is never shown as $0. If a price isn't available, the app says "Value unavailable"; if a transfer is unclear, it's labelled "Unknown".
 

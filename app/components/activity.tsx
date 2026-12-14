@@ -179,7 +179,7 @@ function EntryRow({ entry }: { entry: ActivityEntry }) {
           <span aria-hidden="true" className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${icon.className}`}>
             {icon.glyph}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[5.5rem] flex-1">
             <p className="truncate text-[15px] font-medium text-ink">{entryTitle(entry, kind)}</p>
             <p className="truncate text-xs text-ink-3">
               {counterparties.length > 0 && (
@@ -190,7 +190,7 @@ function EntryRow({ entry }: { entry: ActivityEntry }) {
               {entry.timestamp ? timeFmt.format(new Date(entry.timestamp * 1000)) : "Time unknown"}
             </p>
           </div>
-          <div className="shrink-0 space-y-1.5 text-right">
+          <div className="min-w-0 max-w-[60%] shrink-0 space-y-1.5 text-right">
             {moves.map((m, i) => (
               <MoveAmount key={i} move={m} />
             ))}
@@ -202,22 +202,30 @@ function EntryRow({ entry }: { entry: ActivityEntry }) {
   );
 }
 
+/** Long token symbols are cut so amounts stay readable; the full symbol is in the row's details. */
+function shortSymbol(symbol: string): string {
+  return symbol.length > 10 ? `${symbol.slice(0, 9)}…` : symbol;
+}
+
 function signedAmount(m: ActivityMove): string {
-  if (m.amount === null) return `? ${m.symbol}`;
+  const symbol = shortSymbol(m.symbol);
+  if (m.amount === null) return `? ${symbol}`;
   const sign = m.direction === "in" ? "+" : m.direction === "out" ? "−" : "";
-  return `${sign}${formatAmount(m.amount)} ${m.symbol}`;
+  return `${sign}${formatAmount(m.amount)} ${symbol}`;
 }
 
 function MoveAmount({ move: m }: { move: ActivityMove }) {
   const pct = changePct(m.valueThenUsd, m.valueNowUsd);
   return (
     <div className="tabular">
-      <p className={`text-[15px] font-medium ${m.direction === "in" ? "text-up" : "text-ink"}`}>{signedAmount(m)}</p>
+      <p className={`truncate text-[15px] font-medium ${m.direction === "in" ? "text-up" : "text-ink"}`} title={m.symbol}>
+        {signedAmount(m)}
+      </p>
       {m.valueThenUsd === null ? (
         <p className="text-xs text-ink-3">Value unavailable</p>
       ) : (
         <p
-          className="text-xs text-ink-3"
+          className="truncate text-xs text-ink-3"
           aria-label={`Worth ${formatUsd(m.valueThenUsd)} then${m.valueNowUsd !== null ? `, ${formatUsd(m.valueNowUsd)} now` : ", value now unavailable"}`}
           title="Worth then → worth now"
         >
