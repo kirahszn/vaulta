@@ -6,8 +6,8 @@ import type { HeliusTransfer } from "@/lib/providers/helius";
 vi.mock("@/lib/providers/http", () => ({ fetchJson: vi.fn() }));
 
 import { fetchJson } from "@/lib/providers/http";
-import { groupTransfers, isValidCursor, mergeEntries, valueEntries, type PriceLookups } from "@/lib/activity-shared";
-import { fetchDailyCloses } from "@/lib/providers/coingecko";
+import { applySymbols, groupTransfers, isValidCursor, mergeEntries, needsSymbol, valueEntries, type PriceLookups } from "@/lib/activity-shared";
+import { fetchDailyCloses, fetchTokenSymbols } from "@/lib/providers/coingecko";
 import { NATIVE_SOL_MINT, WRAPPED_SOL_MINT } from "@/lib/mints";
 
 const SIG_A = "5XzGqrs3BaAiuzt6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -212,5 +212,73 @@ describe("fetchDailyCloses (cache + missing days)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("applySymbols (missing provider symbols)", () => {
+  it("fills only the shortened-mint fallback and never overrides a provider symbol", () => {
+    const OTHER = "TokenCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC";
+    const entries = groupTransfers([
+      row({ mint: USDC, symbol: null }),
+      row({ mint: OTHER, symbol: "REAL" }),
+      row({ mint: NATIVE_SOL_MINT, symbol: "SOL" }),
+    ]);
+    expect(entries[0].moves[0].symbol).toBe("EPjF…Dt1v");
+    expect(entries[0].moves.filter(needsSymbol).map((m) => m.mint)).toEqual([USDC]);
+
+    const [e] = applySymbols(entries, { [USDC]: "USDC", [OTHER]: "WRONG", [NATIVE_SOL_MINT]: "WRONG" });
+    expect(e.moves.map((m) => m.symbol)).toEqual(["USDC", "REAL", "SOL"]);
+  });
+
+  it("keeps the shortened mint when the lookup found nothing", () => {
+    const entries = groupTransfers([row({ mint: USDC, symbol: null })]);
+    const [e] = applySymbols(entries, { [USDC]: null });
+    expect(e.moves[0].symbol).toBe("EPjF…Dt1v");
+  });
+});
+
+describe("fetchTokenSymbols (cache)", () => {
+  const mocked = vi.mocked(fetchJson);
+  const urls = () => mocked.mock.calls.map((c) => c[1]).filter((u): u is string => typeof u === "string");
+  const respond = (handler: (url: string) => unknown) =>
+    mocked.mockImplementation((async (_p: unknown, url?: string) => (typeof url === "string" ? handler(url) : {})) as typeof fetchJson);
+
+  beforeAll(() => vi.stubEnv("COINGECKO_DEMO_API_KEY", "test-demo-key-123"));
+  afterAll(() => vi.unstubAllEnvs());
+  beforeEach(() => mocked.mockReset());
+
+  it("looks symbols up once, caches found and missing ones", async () => {
+    const NONE = "TokenDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD";
+    respond(() => ({ data: [{ attributes: { address: USDC, symbol: "  USDC " } }] }));
+    const first = await fetchTokenSymbols([USDC, NONE, USDC]);
+    expect(first).toEqual({ symbols: { [USDC]: "USDC", [NONE]: null } });
+    expect(urls()).toHaveLength(1);
+    expect(urls()[0]).toContain("/onchain/networks/solana/tokens/multi/");
+
+    const second = await fetchTokenSymbols([USDC, NONE]);
+    expect(second.symbols).toEqual(first.symbols);
+    expect(urls()).toHaveLength(1); // served from cache
+  });
+
+  it("splits large lookups into chunks of 30", async () => {
+    const mints = Array.from({ length: 31 }, (_, i) => `Chunk${String(i).padStart(2, "0")}${"E".repeat(36)}`);
+    respond(() => ({ data: [] }));
+    await fetchTokenSymbols(mints);
+    expect(urls()).toHaveLength(2);
+  });
+
+  it("does not cache failures, so the next request retries", async () => {
+    const mint = "TokenFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
+    respond(() => {
+      throw new ProviderError("coingecko", "TIMEOUT", "slow");
+    });
+    const failed = await fetchTokenSymbols([mint]);
+    expect(failed.symbols[mint]).toBeUndefined();
+    expect(failed.error?.code).toBe("TIMEOUT");
+
+    mocked.mockReset();
+    respond(() => ({ data: [{ attributes: { address: mint, symbol: "FFF" } }] }));
+    const retried = await fetchTokenSymbols([mint]);
+    expect(retried).toEqual({ symbols: { [mint]: "FFF" } });
   });
 });

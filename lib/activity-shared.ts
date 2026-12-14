@@ -137,6 +137,19 @@ export function mergeEntries(existing: ActivityEntry[], incoming: ActivityEntry[
   return out.sort((a, b) => b.timestamp - a.timestamp);
 }
 
+/** True when a token move is showing the shortened-mint fallback because the provider sent no symbol. */
+export function needsSymbol(m: ActivityMove): m is ActivityMove & { mint: string } {
+  return m.kind === "token" && m.mint !== null && m.symbol === shortenAddress(m.mint);
+}
+
+/** Replace fallback symbols with looked-up ones. Provider symbols are never overridden; unknown lookups keep the fallback. */
+export function applySymbols(entries: ActivityEntry[], symbols: Record<string, string | null>): ActivityEntry[] {
+  return entries.map((e) => ({
+    ...e,
+    moves: e.moves.map((m) => (needsSymbol(m) && symbols[m.mint] ? { ...m, symbol: symbols[m.mint] as string } : m)),
+  }));
+}
+
 /** Price lookups used to value moves. Each returns null when no price is available. */
 export interface PriceLookups {
   /** USD close of `priceMint` on UTC `day`. */

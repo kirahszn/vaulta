@@ -1,8 +1,8 @@
 import { InvalidAddressError, ProviderError, formatProviderErrorForLog } from "@/lib/errors";
-import { groupTransfers, valueEntries, type ActivityPage, type PriceNote } from "@/lib/activity-shared";
+import { applySymbols, groupTransfers, needsSymbol, valueEntries, type ActivityPage, type PriceNote } from "@/lib/activity-shared";
 import { priceMintFor } from "@/lib/mints";
 import { isValidSolanaAddress, parsePrice } from "@/lib/portfolio";
-import { fetchDailyCloses, fetchTokenPrices } from "@/lib/providers/coingecko";
+import { fetchDailyCloses, fetchTokenPrices, fetchTokenSymbols } from "@/lib/providers/coingecko";
 import { fetchTransfers } from "@/lib/providers/helius";
 
 export * from "@/lib/activity-shared";
@@ -21,7 +21,15 @@ export async function getActivity(address: string, cursor?: string | null): Prom
   if (!isValidSolanaAddress(address)) throw new InvalidAddressError();
 
   const page = await fetchTransfers(address, cursor);
-  const entries = groupTransfers(page.rows);
+  let entries = groupTransfers(page.rows);
+
+  // Helius sometimes sends symbol: null (seen for USDC); fill those from CoinGecko. Non-fatal.
+  const unnamed = [...new Set(entries.flatMap((e) => e.moves.filter(needsSymbol).map((m) => m.mint)))];
+  if (unnamed.length > 0) {
+    const res = await fetchTokenSymbols(unnamed);
+    if (res.error) console.error(`[activity] symbol lookup failed (continuing) ${formatProviderErrorForLog(res.error)}`);
+    entries = applySymbols(entries, res.symbols);
+  }
 
   // Which (priceMint, day) pairs do we need?
   const daysByMint = new Map<string, Set<string>>();

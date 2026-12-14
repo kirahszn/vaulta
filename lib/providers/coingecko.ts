@@ -20,6 +20,66 @@ function getConfig() {
 }
 
 // ---------------------------------------------------------------------------
+// Token symbols (fills gaps when Helius sends symbol: null, e.g. USDC transfers)
+// ---------------------------------------------------------------------------
+
+const MAX_SYMBOL_CACHE = 5_000;
+const symbolCache = new Map<string, string | null>(); // mint -> symbol (null = CoinGecko has none)
+
+export interface TokenSymbolsResult {
+  /** mint -> symbol, or null when CoinGecko has no symbol for it. */
+  symbols: Record<string, string | null>;
+  /** Set when the provider failed; affected mints are left out and NOT cached. */
+  error?: ProviderError;
+}
+
+/** Keep provider symbols short and printable. */
+function cleanSymbol(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  return s ? s.slice(0, 16) : null;
+}
+
+/** Look up token symbols from CoinGecko onchain token data, cached per mint in memory. */
+export async function fetchTokenSymbols(mints: string[]): Promise<TokenSymbolsResult> {
+  const symbols: Record<string, string | null> = {};
+  const missing: string[] = [];
+  for (const m of new Set(mints)) {
+    if (symbolCache.has(m)) symbols[m] = symbolCache.get(m)!;
+    else missing.push(m);
+  }
+  if (missing.length === 0) return { symbols };
+
+  try {
+    const { base, header, key } = getConfig();
+    for (let i = 0; i < missing.length; i += MAX_ADDRESSES_PER_CALL) {
+      const chunk = missing.slice(i, i + MAX_ADDRESSES_PER_CALL);
+      const url = `${base}/onchain/networks/solana/tokens/multi/${chunk.map(encodeURIComponent).join(",")}`;
+      const body = await fetchJson<{ data?: Array<{ attributes?: { address?: string; symbol?: unknown } }> }>("coingecko", url, {
+        headers: { [header]: key },
+        timeoutMs: TIMEOUT_MS,
+        attempts: ATTEMPTS,
+      });
+      const found = new Map<string, string | null>();
+      for (const t of Array.isArray(body?.data) ? body.data : []) {
+        const addr = t?.attributes?.address;
+        if (typeof addr === "string") found.set(addr, cleanSymbol(t?.attributes?.symbol));
+      }
+      for (const m of chunk) {
+        const s = found.get(m) ?? null;
+        symbols[m] = s;
+        symbolCache.set(m, s);
+        while (symbolCache.size > MAX_SYMBOL_CACHE) symbolCache.delete(symbolCache.keys().next().value as string);
+      }
+    }
+    return { symbols };
+  } catch (err) {
+    if (!(err instanceof ProviderError)) throw err;
+    return { symbols, error: err };
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Historical daily prices
 // ---------------------------------------------------------------------------
 
