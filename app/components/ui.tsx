@@ -1,14 +1,10 @@
 import type { ReactNode } from "react";
+import { formatUsd, usd } from "@/lib/format";
 
 export type ApiError = { code: string; message: string };
 
 // ---------- formatting ----------
-export const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
-export function formatUsd(n: number): string {
-  if (n > 0 && n < 0.01) return "< $0.01";
-  return usd.format(n);
-}
+export { formatUsd, usd };
 
 export function formatPrice(n: number): string {
   if (n >= 1) return usd.format(n);
@@ -72,6 +68,8 @@ export function errorTitle(code: string): string {
       return "Invalid address";
     case "INVALID_CURSOR":
       return "Couldn't load more";
+    case "INVALID_MONTH":
+      return "Month not available";
     case "RATE_LIMITED":
       return "Too many requests";
     case "PROVIDER_TIMEOUT":

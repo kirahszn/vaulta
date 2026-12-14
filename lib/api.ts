@@ -6,6 +6,7 @@ export type ApiErrorCode =
   | "MISSING_ADDRESS"
   | "INVALID_ADDRESS"
   | "INVALID_CURSOR"
+  | "INVALID_MONTH"
   | "RATE_LIMITED"
   | "PROVIDER_TIMEOUT"
   | "PROVIDER_DOWN"

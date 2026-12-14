@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { ActivityPanel } from "./components/activity";
 import { HoldingsPanel } from "./components/holdings";
+import { SummaryPanel } from "./components/summary";
 import { ErrorCard } from "./components/ui";
 
-type Tab = "holdings" | "activity";
+type Tab = "holdings" | "activity" | "summary";
+const TAB_LABELS: Record<Tab, string> = { holdings: "Holdings", activity: "Activity", summary: "Summary" };
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -13,8 +15,8 @@ export default function Home() {
   // Each submit gets a new id so panels remount and refetch, even for the same address.
   const [query, setQuery] = useState<{ address: string; id: number } | null>(null);
   const [tab, setTab] = useState<Tab>("holdings");
-  // Activity loads only once its tab has been opened for the current query.
-  const [activityOpenedFor, setActivityOpenedFor] = useState<number | null>(null);
+  // Activity and Summary load only once their tab has been opened for the current query.
+  const [openedFor, setOpenedFor] = useState<Partial<Record<Tab, number>>>({});
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,12 +28,12 @@ export default function Home() {
     setInputError(null);
     const id = (query?.id ?? 0) + 1;
     setQuery({ address: value, id });
-    if (tab === "activity") setActivityOpenedFor(id);
+    setOpenedFor({ [tab]: id });
   }
 
   function selectTab(t: Tab) {
     setTab(t);
-    if (t === "activity" && query) setActivityOpenedFor(query.id);
+    if (query) setOpenedFor((prev) => ({ ...prev, [t]: query.id }));
   }
 
   return (
@@ -69,7 +71,7 @@ export default function Home() {
       </form>
 
       <div role="tablist" aria-label="Wallet views" className="mt-8 inline-flex rounded-xl border border-white/10 bg-white/[0.02] p-1">
-        {(["holdings", "activity"] as const).map((t) => (
+        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
           <button
             key={t}
             role="tab"
@@ -81,7 +83,7 @@ export default function Home() {
               tab === t ? "bg-white/10 text-zinc-50" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            {t === "holdings" ? "Holdings" : "Activity"}
+            {TAB_LABELS[t]}
           </button>
         ))}
       </div>
@@ -95,7 +97,10 @@ export default function Home() {
               <HoldingsPanel key={query.id} address={query.address} />
             </div>
             <div role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden={tab !== "activity"}>
-              {activityOpenedFor === query.id && <ActivityPanel key={query.id} address={query.address} />}
+              {openedFor.activity === query.id && <ActivityPanel key={query.id} address={query.address} />}
+            </div>
+            <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" hidden={tab !== "summary"}>
+              {openedFor.summary === query.id && <SummaryPanel key={query.id} address={query.address} />}
             </div>
           </>
         )}
