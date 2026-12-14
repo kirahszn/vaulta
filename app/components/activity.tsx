@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mergeEntries, type ActivityEntry, type ActivityMove, type ActivityPage, type PriceNote } from "@/lib/activity-shared";
-import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, formatAmount, formatUsd, type ApiError } from "./ui";
+import { Card, ErrorCard, LoadingSkeleton, Notice, RetryButton, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -33,6 +33,7 @@ function notesOf(page: ActivityPage): PriceNote[] {
 export function ActivityPanel({ address }: { address: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const moreController = useRef<AbortController | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -49,7 +50,12 @@ export function ActivityPanel({ address }: { address: string }) {
       ac.abort();
       moreController.current?.abort();
     };
-  }, [address]);
+  }, [address, attempt]);
+
+  function retry() {
+    setState({ status: "loading" });
+    setAttempt((a) => a + 1);
+  }
 
   async function loadMore() {
     if (state.status !== "done" || !state.nextCursor || state.more.status === "loading") return;
@@ -82,7 +88,7 @@ export function ActivityPanel({ address }: { address: string }) {
   }
 
   if (state.status === "loading") return <LoadingSkeleton label="Loading activity…" />;
-  if (state.status === "error") return <ErrorCard error={state.error} />;
+  if (state.status === "error") return <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? retry : undefined} />;
 
   if (state.entries.length === 0) {
     return (
@@ -118,11 +124,7 @@ export function ActivityPanel({ address }: { address: string }) {
       {state.more.status === "error" && (
         <ErrorCard
           error={state.more.error}
-          action={
-            <button onClick={loadMore} className="text-sm font-medium text-red-200 underline underline-offset-4 hover:text-red-100">
-              Try again
-            </button>
-          }
+          action={<RetryButton onClick={loadMore} />}
         />
       )}
 

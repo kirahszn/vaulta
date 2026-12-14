@@ -8,6 +8,8 @@ import { ErrorCard } from "./components/ui";
 
 type Tab = "holdings" | "activity" | "summary";
 const TAB_LABELS: Record<Tab, string> = { holdings: "Holdings", activity: "Activity", summary: "Summary" };
+/** Public test wallet used for the demo button. */
+const DEMO_WALLET = "DJqDAuW1kAwU9gV6onVNGqh3fyVGoTdZJz8hHQ7XLEdG";
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -20,7 +22,16 @@ export default function Home() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const value = input.trim();
+    load(input);
+  }
+
+  function tryDemo() {
+    setInput(DEMO_WALLET);
+    load(DEMO_WALLET);
+  }
+
+  function load(raw: string) {
+    const value = raw.trim();
     if (!value) {
       setInputError("Enter a Solana wallet address.");
       return;
@@ -69,6 +80,16 @@ export default function Home() {
           View wallet
         </button>
       </form>
+      <p className="mt-3 text-sm text-zinc-500">
+        No address handy?{" "}
+        <button
+          type="button"
+          onClick={tryDemo}
+          className="font-medium text-violet-300 underline-offset-4 transition hover:text-violet-200 hover:underline"
+        >
+          Try a demo wallet
+        </button>
+      </p>
 
       <div role="tablist" aria-label="Wallet views" className="mt-8 inline-flex rounded-xl border border-white/10 bg-white/[0.02] p-1">
         {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (

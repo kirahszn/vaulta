@@ -44,18 +44,19 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function LoadingSkeleton({ label }: { label: string }) {
   return (
-    <Card className="p-6" aria-busy="true">
-      <span className="sr-only">{label}</span>
-      <div className="h-4 w-24 animate-pulse rounded bg-white/10" />
-      <div className="mt-3 h-9 w-48 animate-pulse rounded bg-white/10" />
-      <div className="mt-8 space-y-4">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex items-center gap-3">
-            <div className="h-9 w-9 animate-pulse rounded-full bg-white/10" />
-            <div className="h-4 flex-1 animate-pulse rounded bg-white/10" />
-            <div className="h-4 w-20 animate-pulse rounded bg-white/10" />
-          </div>
-        ))}
+    <Card className="p-6">
+      <div role="status" aria-busy="true">
+        <p className="text-sm text-zinc-500">{label}</p>
+        <div className="mt-3 h-9 w-48 max-w-full animate-pulse rounded bg-white/10" />
+        <div className="mt-8 space-y-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-white/10" />
+              <div className="h-4 flex-1 animate-pulse rounded bg-white/10" />
+              <div className="h-4 w-20 shrink-0 animate-pulse rounded bg-white/10" />
+            </div>
+          ))}
+        </div>
       </div>
     </Card>
   );
@@ -81,14 +82,36 @@ export function errorTitle(code: string): string {
   }
 }
 
-export function ErrorCard({ error, action }: { error: ApiError; action?: ReactNode }) {
+export function ErrorCard({ error, action, onRetry }: { error: ApiError; action?: ReactNode; onRetry?: () => void }) {
   return (
     <div role="alert" className="rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5">
       <p className="font-medium text-red-300">{errorTitle(error.code)}</p>
       <p className="mt-1 text-sm text-red-200/80">{error.message}</p>
       {action && <div className="mt-3">{action}</div>}
+      {!action && onRetry && (
+        <div className="mt-3">
+          <RetryButton onClick={onRetry} />
+        </div>
+      )}
     </div>
   );
+}
+
+export function RetryButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-lg border border-red-400/30 px-3 py-1.5 text-sm font-medium text-red-200 transition hover:bg-red-400/10 active:scale-[0.98]"
+    >
+      Try again
+    </button>
+  );
+}
+
+/** Error codes where retrying the same request can help (not bad input). */
+export function isRetryable(code: string): boolean {
+  return !["INVALID_ADDRESS", "MISSING_ADDRESS", "INVALID_CURSOR", "INVALID_MONTH"].includes(code);
 }
 
 export function Notice({ children }: { children: ReactNode }) {

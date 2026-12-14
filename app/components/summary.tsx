@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { availableMonths, monthLabel, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
-import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, formatAmount, formatUsd, type ApiError } from "./ui";
+import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; summary: MonthSummary };
 
@@ -11,16 +11,19 @@ export function SummaryPanel({ address }: { address: string }) {
   const months = useMemo(() => availableMonths(), []);
   const [month, setMonth] = useState(months[0]);
   // Keyed by month so switching months shows a loading state without a synchronous setState in the effect.
-  const [result, setResult] = useState<{ month: string; state: State } | null>(null);
-  const state: State = result?.month === month ? result.state : { status: "loading" };
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; state: State } | null>(null);
+  const key = `${month}#${attempt}`;
+  const state: State = result?.key === key ? result.state : { status: "loading" };
 
   useEffect(() => {
     const ac = new AbortController();
+    const k = `${month}#${attempt}`;
     fetchApi<MonthSummary>(`/api/summary?address=${encodeURIComponent(address)}&month=${encodeURIComponent(month)}`, ac.signal)
-      .then((r) => setResult({ month, state: "data" in r ? { status: "done", summary: r.data } : { status: "error", error: r.error } }))
+      .then((r) => setResult({ key: k, state: "data" in r ? { status: "done", summary: r.data } : { status: "error", error: r.error } }))
       .catch(() => {}); // aborted
     return () => ac.abort();
-  }, [address, month]);
+  }, [address, month, attempt]);
 
   return (
     <div className="space-y-4">
@@ -44,7 +47,9 @@ export function SummaryPanel({ address }: { address: string }) {
       </div>
 
       {state.status === "loading" && <LoadingSkeleton label="Loading monthly summary…" />}
-      {state.status === "error" && <ErrorCard error={state.error} />}
+      {state.status === "error" && (
+        <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? () => setAttempt((a) => a + 1) : undefined} />
+      )}
       {state.status === "done" && <SummaryView summary={state.summary} />}
     </div>
   );
@@ -100,11 +105,11 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         <Card className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
             <thead>
-              <tr className="border-b border-white/5 text-left text-xs text-zinc-500">
-                <th className="px-5 py-3 font-normal">Token</th>
-                <th className="px-5 py-3 text-right font-normal">Received</th>
-                <th className="px-5 py-3 text-right font-normal">Sent</th>
-                <th className="px-5 py-3 text-right font-normal">Net amount</th>
+              <tr className="border-b border-white/5 text-left text-xs text-zinc-500 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal sm:[&>th]:px-5">
+                <th>Token</th>
+                <th className="text-right">Received</th>
+                <th className="text-right">Sent</th>
+                <th className="hidden text-right sm:table-cell">Net amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -134,12 +139,16 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 
 function TokenRow({ token: t }: { token: TokenSummary }) {
   const net = t.netAmount;
+  const netText = `${net > 0 ? "+" : net < 0 ? "−" : ""}${formatAmount(Math.abs(net))}`;
+  const netColor = net > 0 ? "text-emerald-300" : net < 0 ? "text-rose-300" : "text-zinc-400";
   return (
-    <tr>
-      <td className="px-5 py-3 font-medium text-zinc-200" title={t.mint}>
-        {t.symbol}
+    <tr className="[&>td]:px-3 [&>td]:py-3 sm:[&>td]:px-5">
+      <td className="max-w-[7rem] font-medium text-zinc-200 sm:max-w-none" title={t.mint}>
+        <div className="truncate">{t.symbol}</div>
+        {/* Phones: net goes under the symbol instead of its own column. */}
+        <div className={`text-xs font-normal sm:hidden ${netColor}`}>Net {netText}</div>
       </td>
-      <td className="px-5 py-3 text-right">
+      <td className="text-right">
         {t.receivedCount === 0 ? (
           <span className="text-zinc-600">—</span>
         ) : (
@@ -151,7 +160,7 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
           </>
         )}
       </td>
-      <td className="px-5 py-3 text-right">
+      <td className="text-right">
         {t.sentCount === 0 ? (
           <span className="text-zinc-600">—</span>
         ) : (
@@ -163,10 +172,7 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
           </>
         )}
       </td>
-      <td className={`px-5 py-3 text-right ${net > 0 ? "text-emerald-300" : net < 0 ? "text-rose-300" : "text-zinc-400"}`}>
-        {net > 0 ? "+" : net < 0 ? "−" : ""}
-        {formatAmount(Math.abs(net))}
-      </td>
+      <td className={`hidden text-right sm:table-cell ${netColor}`}>{netText}</td>
     </tr>
   );
 }

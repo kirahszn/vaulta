@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import type { Portfolio, PortfolioToken } from "@/lib/portfolio";
-import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, formatAmount, formatPrice, formatUsd, shorten, usd, type ApiError } from "./ui";
+import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, isRetryable, formatAmount, formatPrice, formatUsd, shorten, usd, type ApiError } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; data: Portfolio };
 
 /** Current balances for `address`. Remount (change `key`) to refetch. */
 export function HoldingsPanel({ address }: { address: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -16,10 +17,15 @@ export function HoldingsPanel({ address }: { address: string }) {
       .then((r) => setState("data" in r ? { status: "done", data: r.data } : { status: "error", error: r.error }))
       .catch(() => {}); // aborted
     return () => ac.abort();
-  }, [address]);
+  }, [address, attempt]);
+
+  function retry() {
+    setState({ status: "loading" });
+    setAttempt((a) => a + 1);
+  }
 
   if (state.status === "loading") return <LoadingSkeleton label="Loading balances…" />;
-  if (state.status === "error") return <ErrorCard error={state.error} />;
+  if (state.status === "error") return <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? retry : undefined} />;
   return <PortfolioView data={state.data} />;
 }
 
