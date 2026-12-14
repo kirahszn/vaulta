@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mergeEntries, type ActivityEntry, type ActivityMove, type ActivityPage, type PriceNote } from "@/lib/activity-shared";
-import { Card, ErrorCard, LoadingSkeleton, Notice, RetryButton, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
+import { changePct, dayLabel, entryKind, entryTitle, groupByDay, type EntryKind } from "@/lib/activity-view";
+import { CopyButton, ErrorCard, ListSkeleton, Notice, RetryButton, fetchApi, isRetryable, formatAmount, formatUsd, shorten, type ApiError } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -16,12 +17,14 @@ type State =
       more: { status: "idle" } | { status: "loading" } | { status: "error"; error: ApiError };
     };
 
-const dateFmt = new Intl.DateTimeFormat("en-GB", {
+const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const fullFmt = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
-  month: "short",
+  month: "long",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  second: "2-digit",
   timeZone: "UTC",
 });
 
@@ -87,130 +90,209 @@ export function ActivityPanel({ address }: { address: string }) {
     }
   }
 
-  if (state.status === "loading") return <LoadingSkeleton label="Loading activity…" />;
+  if (state.status === "loading") return <ListSkeleton rows={5} label="Loading activity…" />;
   if (state.status === "error") return <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? retry : undefined} />;
 
   if (state.entries.length === 0) {
     return (
-      <Card className="px-6 py-12 text-center">
+      <div className="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
         <p className="font-medium text-ink">No transfers yet</p>
-        <p className="mt-1 text-sm text-ink0">This wallet has no SOL or token transfers to show.</p>
-      </Card>
+        <p className="mt-1 text-sm text-ink-2">This wallet has no SOL or token transfers to show.</p>
+      </div>
     );
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+
   return (
-    <div className="space-y-4">
+    <div>
       {state.notes.length > 0 && (
-        <div className="space-y-1">
+        <div className="mb-4 space-y-1 rounded-lg bg-caution-soft px-4 py-3">
           {state.notes.map((n) => (
             <Notice key={n.message}>{n.message}</Notice>
           ))}
         </div>
       )}
 
-      <Card className="overflow-hidden">
-        <ul className="divide-y divide-line">
-          {state.entries.map((e) => (
-            <EntryRow key={e.signature} entry={e} />
-          ))}
-        </ul>
-      </Card>
-
-      <p className="px-1 text-xs text-ink0">
-        Dates are in UTC. &ldquo;Worth then&rdquo; uses that day&apos;s closing price (today: latest price so far).
-      </p>
+      <div className="space-y-6">
+        {groupByDay(state.entries).map((g) => (
+          <section key={g.day + g.entries[0].signature} aria-label={g.day === "unknown" ? "Unknown date" : dayLabel(g.day, today)}>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-wider text-ink-3">
+              {g.day === "unknown" ? "Unknown date" : dayLabel(g.day, today)}
+            </h3>
+            <ul className="divide-y divide-line border-y border-line">
+              {g.entries.map((e) => (
+                <EntryRow key={e.signature} entry={e} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       {state.more.status === "error" && (
-        <ErrorCard
-          error={state.more.error}
-          action={<RetryButton onClick={loadMore} />}
-        />
+        <div className="mt-4">
+          <ErrorCard error={state.more.error} action={<RetryButton onClick={loadMore} />} />
+        </div>
       )}
 
       {state.hasMore && state.more.status !== "error" && (
-        <div className="flex justify-center">
+        <div className="mt-6 flex justify-center">
           <button
             onClick={loadMore}
             disabled={state.more.status === "loading"}
-            className="rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition hover:bg-sunken active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-sunken active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {state.more.status === "loading" ? "Loading…" : "Load more"}
+            {state.more.status === "loading" ? "Loading…" : "Load older transfers"}
           </button>
         </div>
       )}
+
+      <p className="mt-6 text-xs leading-relaxed text-ink-3">
+        Times are UTC. Values read &ldquo;worth then → worth now&rdquo;: then uses the closing price of the transfer&apos;s day (today: the
+        latest price), now uses today&apos;s price. Prices from CoinGecko. Swaps are detected when one token leaves and a different one arrives in the same
+        transaction.
+      </p>
     </div>
   );
 }
 
+const ICONS: Record<EntryKind, { glyph: string; className: string; label: string }> = {
+  received: { glyph: "↓", className: "bg-up/10 text-up", label: "Received" },
+  sent: { glyph: "↑", className: "bg-sunken text-ink-2", label: "Sent" },
+  swap: { glyph: "⇄", className: "bg-brass-soft text-brass", label: "Swap" },
+  mixed: { glyph: "↕", className: "bg-sunken text-ink-2", label: "Sent and received" },
+  unknown: { glyph: "?", className: "bg-caution-soft text-caution", label: "Unknown" },
+};
+
 function EntryRow({ entry }: { entry: ActivityEntry }) {
+  const kind = entryKind(entry);
+  const icon = ICONS[kind];
+  const counterparties = [...new Set(entry.moves.map((m) => m.counterpartyShort).filter((c): c is string => c !== null))];
+  const prep = kind === "received" ? "From" : kind === "sent" ? "To" : kind === "swap" ? "Via" : "With";
+  // Swaps show what arrived first, then what left.
+  const moves = kind === "swap" ? [...entry.moves.filter((m) => m.direction === "in"), ...entry.moves.filter((m) => m.direction === "out")] : entry.moves;
+
   return (
-    <li className="px-5 py-4 sm:px-6">
-      <div className="mb-3 flex items-center justify-between gap-3 text-xs text-ink0">
-        <time dateTime={new Date(entry.timestamp * 1000).toISOString()}>
-          {entry.timestamp ? `${dateFmt.format(new Date(entry.timestamp * 1000))} UTC` : "Unknown date"}
-        </time>
-        <a
-          href={`https://solscan.io/tx/${encodeURIComponent(entry.signature)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="shrink-0 text-ink-2 underline-offset-4 transition hover:text-ink hover:underline"
-        >
-          Solscan ↗
-        </a>
-      </div>
-      <div className="space-y-3">
-        {entry.moves.map((m, i) => (
-          <MoveRow key={i} move={m} />
-        ))}
-      </div>
+    <li>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-start gap-3 py-3.5 transition-colors hover:bg-sunken/50 sm:px-2 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${icon.className}`}>
+            {icon.glyph}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-medium text-ink">{entryTitle(entry, kind)}</p>
+            <p className="truncate text-xs text-ink-3">
+              {counterparties.length > 0 && (
+                <>
+                  {prep} <span className="font-mono">{counterparties.length === 1 ? counterparties[0] : `${counterparties.length} addresses`}</span> ·{" "}
+                </>
+              )}
+              {entry.timestamp ? timeFmt.format(new Date(entry.timestamp * 1000)) : "Time unknown"}
+            </p>
+          </div>
+          <div className="shrink-0 space-y-1.5 text-right">
+            {moves.map((m, i) => (
+              <MoveAmount key={i} move={m} />
+            ))}
+          </div>
+        </summary>
+        <EntryDetails entry={entry} />
+      </details>
     </li>
   );
 }
 
-function DirectionBadge({ direction }: { direction: ActivityMove["direction"] }) {
-  const styles =
-    direction === "in"
-      ? "bg-up/10 text-up ring-up/20"
-      : direction === "out"
-        ? "bg-down/10 text-down ring-down/20"
-        : "bg-caution-soft text-caution ring-caution/20";
-  const label = direction === "in" ? "In" : direction === "out" ? "Out" : "Unknown";
-  return <span className={`inline-flex w-16 justify-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${styles}`}>{label}</span>;
+function signedAmount(m: ActivityMove): string {
+  if (m.amount === null) return `? ${m.symbol}`;
+  const sign = m.direction === "in" ? "+" : m.direction === "out" ? "−" : "";
+  return `${sign}${formatAmount(m.amount)} ${m.symbol}`;
 }
 
-function Value({ value }: { value: number | null }) {
-  return value === null ? <span className="text-ink0">Value unavailable</span> : <span className="text-ink">{formatUsd(value)}</span>;
-}
-
-function MoveRow({ move }: { move: ActivityMove }) {
-  const prep = move.direction === "in" ? "From" : move.direction === "out" ? "To" : "Counterparty";
+function MoveAmount({ move: m }: { move: ActivityMove }) {
+  const pct = changePct(m.valueThenUsd, m.valueNowUsd);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <DirectionBadge direction={move.direction} />
-        <div className="min-w-0">
-          <p className="truncate font-medium tabular-nums text-ink">
-            {move.amount === null ? "Unknown amount" : formatAmount(move.amount)} <span className="text-ink-2">{move.symbol}</span>
-          </p>
-          <p className="truncate text-xs text-ink0">
-            {prep}{" "}
-            <span className="font-mono" title={move.counterparty ?? undefined}>
-              {move.counterpartyShort ?? "Unknown"}
-            </span>
-          </p>
-        </div>
-      </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-0.5 pl-[76px] text-sm tabular-nums sm:pl-0 sm:text-right">
-        <dt className="text-xs text-ink0">Worth then</dt>
-        <dt className="text-xs text-ink0">Worth now</dt>
-        <dd>
-          <Value value={move.valueThenUsd} />
-        </dd>
-        <dd>
-          <Value value={move.valueNowUsd} />
-        </dd>
-      </dl>
+    <div className="tabular">
+      <p className={`text-[15px] font-medium ${m.direction === "in" ? "text-up" : "text-ink"}`}>{signedAmount(m)}</p>
+      {m.valueThenUsd === null ? (
+        <p className="text-xs text-ink-3">Value unavailable</p>
+      ) : (
+        <p
+          className="text-xs text-ink-3"
+          aria-label={`Worth ${formatUsd(m.valueThenUsd)} then${m.valueNowUsd !== null ? `, ${formatUsd(m.valueNowUsd)} now` : ", value now unavailable"}`}
+          title="Worth then → worth now"
+        >
+          {formatUsd(m.valueThenUsd)}
+          {m.valueNowUsd !== null && (
+            <>
+              {" → "}
+              <span className="text-ink-2">{formatUsd(m.valueNowUsd)}</span>
+              {pct !== null && <Change pct={pct} />}
+            </>
+          )}
+        </p>
+      )}
     </div>
+  );
+}
+
+function Change({ pct }: { pct: number }) {
+  if (Math.abs(pct) < 0.05) return <span className="ml-1 text-ink-3">0.0%</span>;
+  const up = pct > 0;
+  return (
+    <span className={`ml-1 font-medium ${up ? "text-up" : "text-down"}`}>
+      {up ? "+" : "−"}
+      {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+}
+
+function EntryDetails({ entry }: { entry: ActivityEntry }) {
+  return (
+    <div className="mb-3 ml-11 rounded-lg bg-sunken/60 p-4 text-sm sm:mr-2">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt className="text-ink-3">Time</dt>
+        <dd className="text-ink">{entry.timestamp ? `${fullFmt.format(new Date(entry.timestamp * 1000))} UTC` : "Unknown"}</dd>
+        <dt className="text-ink-3">Transaction</dt>
+        <dd className="flex min-w-0 items-center gap-1">
+          <span className="truncate font-mono text-xs text-ink" title={entry.signature}>
+            {shorten(entry.signature)}
+          </span>
+          <CopyButton value={entry.signature} label="Copy transaction signature" />
+        </dd>
+        {entry.moves.map((m, i) => (
+          <MoveDetail key={i} move={m} />
+        ))}
+      </dl>
+      <a
+        href={`https://solscan.io/tx/${encodeURIComponent(entry.signature)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 inline-block text-ink-2 underline decoration-line-strong underline-offset-4 transition hover:text-ink hover:decoration-ink"
+      >
+        View on Solscan ↗
+      </a>
+    </div>
+  );
+}
+
+function MoveDetail({ move: m }: { move: ActivityMove }) {
+  const label = m.direction === "in" ? "From" : m.direction === "out" ? "To" : "Counterparty";
+  return (
+    <>
+      <dt className="text-ink-3">{signedAmount(m)}</dt>
+      <dd className="flex min-w-0 items-center gap-1 text-ink-2">
+        {label}{" "}
+        {m.counterparty ? (
+          <>
+            <span className="truncate font-mono text-xs text-ink" title={m.counterparty}>
+              {m.counterpartyShort}
+            </span>
+            <CopyButton value={m.counterparty} label="Copy address" />
+          </>
+        ) : (
+          "unknown"
+        )}
+      </dd>
+    </>
   );
 }

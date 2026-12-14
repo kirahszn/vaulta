@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { Portfolio, PortfolioToken } from "@/lib/portfolio";
-import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, isRetryable, formatAmount, formatPrice, formatUsd, shorten, usd, type ApiError } from "./ui";
+import { ErrorCard, ListSkeleton, fetchApi, isRetryable, formatAmount, formatPrice, formatUsd, shorten, type ApiError } from "./ui";
 
-type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; data: Portfolio };
+export type PortfolioState = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; data: Portfolio };
 
-/** Current balances for `address`. Remount (change `key`) to refetch. */
-export function HoldingsPanel({ address }: { address: string }) {
-  const [state, setState] = useState<State>({ status: "loading" });
+/** Current balances for `address`. The caller remounts (changes `key`) to refetch for a new search. */
+export function usePortfolio(address: string): { state: PortfolioState; retry: () => void } {
+  const [state, setState] = useState<PortfolioState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -24,104 +24,65 @@ export function HoldingsPanel({ address }: { address: string }) {
     setAttempt((a) => a + 1);
   }
 
-  if (state.status === "loading") return <LoadingSkeleton label="Loading balances…" />;
-  if (state.status === "error") return <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? retry : undefined} />;
-  return <PortfolioView data={state.data} />;
+  return { state, retry };
 }
 
-function PortfolioView({ data }: { data: Portfolio }) {
+/** Holdings list for a loaded portfolio. */
+export function HoldingsPanel({ state, onRetry }: { state: PortfolioState; onRetry: () => void }) {
+  if (state.status === "loading") return <ListSkeleton rows={3} label="Loading balances…" />;
+  if (state.status === "error") return <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? onRetry : undefined} />;
+
+  const data = state.data;
   if (data.tokens.length === 0) {
     return (
-      <Card className="px-6 py-12 text-center">
+      <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
         <p className="font-medium text-ink">This wallet is empty</p>
-        <p className="mt-1 text-sm text-ink0">
+        <p className="mt-1 text-sm text-ink-2">
           No SOL or tokens found for <span className="font-mono">{shorten(data.address)}</span>.
         </p>
-      </Card>
+      </div>
     );
   }
 
+  const priced = data.tokens.filter((t) => t.valueUsd !== null);
+  const unpriced = data.tokens.filter((t) => t.valueUsd === null);
+
   return (
-    <Card className="overflow-hidden">
-      <div className="border-b border-line p-6">
-        <p className="text-sm text-ink-2">Total value</p>
-        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-ink">{usd.format(data.totalUsd)}</p>
-        <div className="mt-2 space-y-1">
-          {data.unpricedCount > 0 && (
-            <Notice>
-              {data.unpricedCount} {data.unpricedCount === 1 ? "token" : "tokens"} without price (not included in total)
-            </Notice>
-          )}
-          {data.priceError && <Notice>Prices unavailable: {data.priceError.message}</Notice>}
-        </div>
-      </div>
-
-      {/* Desktop / tablet table */}
-      <table className="hidden w-full text-sm sm:table">
-        <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-ink0">
-            <th className="px-6 py-3 font-medium">Token</th>
-            <th className="px-6 py-3 text-right font-medium">Amount</th>
-            <th className="px-6 py-3 text-right font-medium">Price</th>
-            <th className="px-6 py-3 text-right font-medium">Value</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {data.tokens.map((t) => (
-            <tr key={t.mint} className="transition hover:bg-paper">
-              <td className="px-6 py-4">
-                <TokenLabel token={t} />
-              </td>
-              <td className="px-6 py-4 text-right tabular-nums text-ink">{formatAmount(t.amount)}</td>
-              <td className="px-6 py-4 text-right tabular-nums">
-                <Price value={t.priceUsd} />
-              </td>
-              <td className="px-6 py-4 text-right tabular-nums font-medium text-ink">
-                {t.valueUsd === null ? <span className="text-ink-3">—</span> : formatUsd(t.valueUsd)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* Mobile list */}
-      <ul className="divide-y divide-line sm:hidden">
-        {data.tokens.map((t) => (
-          <li key={t.mint} className="flex items-center justify-between gap-3 px-5 py-4">
-            <TokenLabel token={t} />
-            <div className="text-right text-sm tabular-nums">
-              <p className="font-medium text-ink">
-                {t.valueUsd === null ? <span className="text-ink-3">—</span> : formatUsd(t.valueUsd)}
-              </p>
-              <p className="text-ink-2">{formatAmount(t.amount)}</p>
-              <p className="text-xs">
-                <Price value={t.priceUsd} />
-              </p>
-            </div>
-          </li>
+    <div>
+      <ul className="divide-y divide-line border-y border-line">
+        {priced.map((t) => (
+          <TokenRow key={t.mint} token={t} />
         ))}
       </ul>
-    </Card>
-  );
-}
-
-function Price({ value }: { value: number | null }) {
-  return value === null ? (
-    <span className="text-ink0">Price unavailable</span>
-  ) : (
-    <span className="text-ink-2">{formatPrice(value)}</span>
-  );
-}
-
-function TokenLabel({ token }: { token: PortfolioToken }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <TokenLogo token={token} />
-      <div className="min-w-0">
-        <p className="truncate font-medium text-ink">{token.symbol}</p>
-        <p className="truncate text-xs text-ink0">{token.name ?? shorten(token.mint)}</p>
-      </div>
+      {unpriced.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-5 text-xs font-medium uppercase tracking-wider text-ink-3">No price available</h3>
+          <ul className="divide-y divide-line border-y border-line">
+            {unpriced.map((t) => (
+              <TokenRow key={t.mint} token={t} />
+            ))}
+          </ul>
+        </>
+      )}
     </div>
+  );
+}
+
+function TokenRow({ token: t }: { token: PortfolioToken }) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <TokenLogo token={t} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-medium text-ink" title={t.name ?? t.mint}>
+          {t.symbol}
+        </p>
+        <p className="tabular truncate text-xs text-ink-3">{formatAmount(t.amount)}</p>
+      </div>
+      <div className="tabular shrink-0 text-right">
+        <p className="text-[15px] font-medium text-ink">{t.valueUsd === null ? "—" : formatUsd(t.valueUsd)}</p>
+        <p className="text-xs text-ink-3">{t.priceUsd === null ? "No price" : `@ ${formatPrice(t.priceUsd)}`}</p>
+      </div>
+    </li>
   );
 }
 
@@ -129,7 +90,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
   const [failed, setFailed] = useState(false);
   if (!token.logoUrl || failed) {
     return (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2 ring-1 ring-line">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2 ring-1 ring-line">
         {token.symbol.slice(0, 2).toUpperCase()}
       </div>
     );
@@ -140,12 +101,12 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
     <img
       src={token.logoUrl}
       alt=""
-      width={36}
-      height={36}
+      width={32}
+      height={32}
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-9 w-9 shrink-0 rounded-full bg-sunken object-cover ring-1 ring-line"
+      className="h-8 w-8 shrink-0 rounded-full bg-sunken object-cover ring-1 ring-line"
     />
   );
 }

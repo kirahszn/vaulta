@@ -26,7 +26,7 @@ export function SummaryPanel({ address }: { address: string }) {
   }, [address, month, attempt]);
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="summary-month" className="text-sm text-ink-2">
           Month (UTC)
@@ -57,7 +57,7 @@ export function SummaryPanel({ address }: { address: string }) {
 
 function Usd({ value, count }: { value: number | null; count: number }) {
   if (count === 0) return <span className="text-ink-3">—</span>;
-  return value === null ? <span className="text-ink0">Value unavailable</span> : <span className="text-ink">{formatUsd(value)}</span>;
+  return value === null ? <span className="text-ink-3">Value unavailable</span> : <span className="text-ink">{formatUsd(value)}</span>;
 }
 
 function SummaryView({ summary: s }: { summary: MonthSummary }) {
@@ -105,11 +105,11 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         <Card className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
             <thead>
-              <tr className="border-b border-line text-left text-xs text-ink0 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal sm:[&>th]:px-5">
+              <tr className="border-b border-line text-left text-xs text-ink-3 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal @md:[&>th]:px-5">
                 <th>Token</th>
                 <th className="text-right">Received</th>
                 <th className="text-right">Sent</th>
-                <th className="hidden text-right sm:table-cell">Net amount</th>
+                <th className="hidden text-right @md:table-cell">Net amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -121,7 +121,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         </Card>
       )}
 
-      <p className="px-1 text-xs text-ink0">
+      <p className="px-1 text-xs text-ink-3">
         Months are in UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Network fees are not included.
       </p>
     </>
@@ -131,7 +131,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Card className="px-4 py-3">
-      <p className="text-xs text-ink0">{label}</p>
+      <p className="text-xs text-ink-3">{label}</p>
       <p className="mt-1 text-lg font-medium tabular-nums">{children}</p>
     </Card>
   );
@@ -142,11 +142,11 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
   const netText = `${net > 0 ? "+" : net < 0 ? "−" : ""}${formatAmount(Math.abs(net))}`;
   const netColor = net > 0 ? "text-up" : net < 0 ? "text-down" : "text-ink-2";
   return (
-    <tr className="[&>td]:px-3 [&>td]:py-3 sm:[&>td]:px-5">
-      <td className="max-w-[7rem] font-medium text-ink sm:max-w-none" title={t.mint}>
+    <tr className="[&>td]:px-3 [&>td]:py-3 @md:[&>td]:px-5">
+      <td className="max-w-[7rem] font-medium text-ink @md:max-w-none" title={t.mint}>
         <div className="truncate">{t.symbol}</div>
         {/* Phones: net goes under the symbol instead of its own column. */}
-        <div className={`text-xs font-normal sm:hidden ${netColor}`}>Net {netText}</div>
+        <div className={`text-xs font-normal @md:hidden ${netColor}`}>Net {netText}</div>
       </td>
       <td className="text-right">
         {t.receivedCount === 0 ? (
@@ -172,7 +172,7 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
           </>
         )}
       </td>
-      <td className={`hidden text-right sm:table-cell ${netColor}`}>{netText}</td>
+      <td className={`hidden text-right @md:table-cell ${netColor}`}>{netText}</td>
     </tr>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ActivityPanel } from "./components/activity";
-import { HoldingsPanel } from "./components/holdings";
+import { HoldingsPanel, usePortfolio, type PortfolioState } from "./components/holdings";
 import { SummaryPanel } from "./components/summary";
-import { CopyButton, ErrorCard, Logo, shorten } from "./components/ui";
+import { CopyButton, ErrorCard, Logo, shorten, usd } from "./components/ui";
 
-type Tab = "holdings" | "activity" | "summary";
-const TAB_LABELS: Record<Tab, string> = { holdings: "Holdings", activity: "Activity", summary: "Monthly" };
+type Tab = "activity" | "holdings" | "summary";
+const TAB_LABELS: Record<Tab, string> = { activity: "Activity", holdings: "Holdings", summary: "Monthly" };
 /** Public test wallet used for the demo button. */
 const DEMO_WALLET = "DJqDAuW1kAwU9gV6onVNGqh3fyVGoTdZJz8hHQ7XLEdG";
 
@@ -16,10 +16,7 @@ export default function Home() {
   const [inputError, setInputError] = useState<string | null>(null);
   // Each submit gets a new id so panels remount and refetch, even for the same address.
   const [query, setQuery] = useState<{ address: string; id: number } | null>(null);
-  const [tab, setTab] = useState<Tab>("holdings");
-  // Activity and Summary load only once their tab has been opened for the current query.
-  const [openedFor, setOpenedFor] = useState<Partial<Record<Tab, number>>>({});
-
+  
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     load(input);
@@ -45,12 +42,6 @@ export default function Home() {
     setInputError(null);
     const id = (query?.id ?? 0) + 1;
     setQuery({ address: value, id });
-    setOpenedFor({ [tab]: id });
-  }
-
-  function selectTab(t: Tab) {
-    setTab(t);
-    if (query) setOpenedFor((prev) => ({ ...prev, [t]: query.id }));
   }
 
   return (
@@ -76,42 +67,12 @@ export default function Home() {
           <Landing input={input} onInput={setInput} onSubmit={onSubmit} onDemo={tryDemo} error={inputError} />
         ) : (
           <>
-            <WalletHeader address={query.address} />
-
-            <div role="tablist" aria-label="Wallet views" className="flex gap-6 border-b border-line">
-              {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
-                <button
-                  key={t}
-                  role="tab"
-                  id={`tab-${t}`}
-                  aria-selected={tab === t}
-                  aria-controls={`panel-${t}`}
-                  onClick={() => selectTab(t)}
-                  className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors ${
-                    tab === t ? "border-brass text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
-                  }`}
-                >
-                  {TAB_LABELS[t]}
-                </button>
-              ))}
-            </div>
-
-            <section className="mt-6" aria-live="polite">
-              {inputError && <ErrorCard error={{ code: "MISSING_ADDRESS", message: inputError }} />}
-              {!inputError && (
-                <>
-                  <div role="tabpanel" id="panel-holdings" aria-labelledby="tab-holdings" hidden={tab !== "holdings"}>
-                    <HoldingsPanel key={query.id} address={query.address} />
-                  </div>
-                  <div role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden={tab !== "activity"}>
-                    {openedFor.activity === query.id && <ActivityPanel key={query.id} address={query.address} />}
-                  </div>
-                  <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" hidden={tab !== "summary"}>
-                    {openedFor.summary === query.id && <SummaryPanel key={query.id} address={query.address} />}
-                  </div>
-                </>
-              )}
-            </section>
+            {inputError && (
+              <div className="pt-6">
+                <ErrorCard error={{ code: "MISSING_ADDRESS", message: inputError }} />
+              </div>
+            )}
+            <WalletView key={query.id} address={query.address} />
           </>
         )}
       </main>
@@ -223,27 +184,144 @@ function Landing({
   );
 }
 
-function WalletHeader({ address }: { address: string }) {
+const DESKTOP_QUERY = "(min-width: 1024px)";
+function subscribeDesktop(cb: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+/** True on wide screens, where all sections show at once. False during server rendering. */
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+}
+
+/**
+ * One loaded wallet. Desktop: Activity as the main column, Holdings and Monthly beside it.
+ * Phone: tabs, Activity first. On phones, Holdings and Monthly load only once opened.
+ */
+function WalletView({ address }: { address: string }) {
+  const portfolio = usePortfolio(address);
+  const isDesktop = useIsDesktop();
+  const [tab, setTab] = useState<Tab>("activity");
+  const [opened, setOpened] = useState<Set<Tab>>(() => new Set<Tab>(["activity"]));
+  const shows = (t: Tab) => isDesktop || opened.has(t);
+
+  function selectTab(t: Tab) {
+    setTab(t);
+    setOpened((prev) => new Set(prev).add(t));
+  }
+
+  // Phones show only the selected tab; desktops show every section.
+  const visible = (t: Tab) => (tab === t ? "" : "hidden lg:block");
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pb-6 pt-8">
-      <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wider text-ink-3">Wallet</p>
-        <div className="mt-1 flex items-center gap-2">
-          <p className="truncate font-mono text-sm text-ink" title={address}>
-            <span className="sm:hidden">{shorten(address)}</span>
-            <span className="hidden sm:inline">{address}</span>
-          </p>
-          <CopyButton value={address} label="Copy address" />
+    <>
+      <WalletHeader address={address} portfolio={portfolio.state} />
+
+      <div role="tablist" aria-label="Wallet views" className="mb-6 flex gap-6 border-b border-line lg:hidden">
+        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={tab === t}
+            aria-controls={`panel-${t}`}
+            onClick={() => selectTab(t)}
+            className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors ${
+              tab === t ? "border-brass text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
+            }`}
+          >
+            {TAB_LABELS[t]}
+          </button>
+        ))}
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 lg:pt-2">
+        <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" className={visible("activity")}>
+          <SectionTitle>Activity</SectionTitle>
+          {shows("activity") && <ActivityPanel address={address} />}
+        </section>
+
+        <div className="space-y-10">
+          <section id="panel-holdings" role="tabpanel" aria-labelledby="tab-holdings" className={visible("holdings")}>
+            <SectionTitle>Holdings</SectionTitle>
+            <HoldingsPanel state={portfolio.state} onRetry={portfolio.retry} />
+          </section>
+          <section id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" className={visible("summary")}>
+            <SectionTitle>Monthly</SectionTitle>
+            {shows("summary") && <SummaryPanel address={address} />}
+          </section>
         </div>
       </div>
-      <a
-        href={`https://solscan.io/account/${encodeURIComponent(address)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-sm text-ink-2 underline decoration-line-strong underline-offset-4 transition hover:text-ink hover:decoration-ink"
-      >
-        View on Solscan ↗
-      </a>
+    </>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mb-3 hidden text-sm font-semibold text-ink lg:block">{children}</h2>;
+}
+
+function Money({ value }: { value: number }) {
+  const [whole, cents] = usd.format(value).split(".");
+  return (
+    <>
+      {whole}
+      {cents !== undefined && <span className="text-ink-3">.{cents}</span>}
+    </>
+  );
+}
+
+const updatedFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+function WalletHeader({ address, portfolio }: { address: string; portfolio: PortfolioState }) {
+  return (
+    <div className="flex flex-col gap-6 pb-8 pt-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 text-sm text-ink-2">
+          <span className="font-mono text-ink" title={address}>
+            {shorten(address)}
+          </span>
+          <CopyButton value={address} label="Copy address" />
+          <span aria-hidden="true" className="text-line-strong">
+            |
+          </span>
+          <a
+            href={`https://solscan.io/account/${encodeURIComponent(address)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-ink-3 transition hover:text-ink"
+          >
+            Solscan ↗
+          </a>
+        </div>
+        <p className="mt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Total value</p>
+        {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-12 w-44 animate-pulse rounded bg-sunken" />}
+        {portfolio.status === "error" && <p className="mt-1 font-serif text-5xl text-ink-3">—</p>}
+        {portfolio.status === "done" && (
+          <p className="tabular mt-1 font-serif text-5xl leading-none text-ink sm:text-6xl">
+            <Money value={portfolio.data.totalUsd} />
+          </p>
+        )}
+      </div>
+      {portfolio.status === "done" && (
+        <div className="space-y-1 text-xs text-ink-3 sm:text-right">
+          <p>
+            {portfolio.data.tokens.length} {portfolio.data.tokens.length === 1 ? "asset" : "assets"} · Updated{" "}
+            {updatedFmt.format(new Date(portfolio.data.fetchedAt))}
+          </p>
+          {portfolio.data.unpricedCount > 0 && (
+            <p className="text-caution">
+              {portfolio.data.unpricedCount} {portfolio.data.unpricedCount === 1 ? "token has" : "tokens have"} no price and{" "}
+              {portfolio.data.unpricedCount === 1 ? "isn't" : "aren't"} counted
+            </p>
+          )}
+          {portfolio.data.priceError && <p className="text-caution">Prices unavailable: {portfolio.data.priceError.message}</p>}
+        </div>
+      )}
     </div>
   );
 }

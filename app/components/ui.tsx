@@ -101,6 +101,29 @@ export function LoadingSkeleton({ label }: { label: string }) {
   );
 }
 
+/** Placeholder rows shaped like the final list, so nothing jumps when data arrives. */
+export function ListSkeleton({ rows, label }: { rows: number; label: string }) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label}>
+      <ul className="divide-y divide-line border-y border-line">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="flex items-center gap-3 py-3.5">
+            <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-sunken" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-2/5 animate-pulse rounded bg-sunken" />
+              <div className="h-3 w-1/4 animate-pulse rounded bg-sunken" />
+            </div>
+            <div className="w-20 space-y-2">
+              <div className="ml-auto h-3.5 w-full animate-pulse rounded bg-sunken" />
+              <div className="ml-auto h-3 w-3/4 animate-pulse rounded bg-sunken" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function errorTitle(code: string): string {
   switch (code) {
     case "INVALID_ADDRESS":
