@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { availableMonths, monthLabel, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
-import { Card, ErrorCard, LoadingSkeleton, Notice, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
+import { ErrorCard, Notice, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; summary: MonthSummary };
 
@@ -25,127 +25,147 @@ export function SummaryPanel({ address }: { address: string }) {
     return () => ac.abort();
   }, [address, month, attempt]);
 
+  const idx = months.indexOf(month);
+  const older = months[idx + 1];
+  const newer = idx > 0 ? months[idx - 1] : undefined;
+
   return (
-    <div className="@container space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="summary-month" className="text-sm text-ink-2">
-          Month (UTC)
-        </label>
-        <select
-          id="summary-month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink outline-none focus:border-brass"
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m)}
-              {m === months[0] ? " (so far)" : ""}
-            </option>
-          ))}
-        </select>
+    <div className="@container">
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+        <MonthArrow label="Previous month" disabled={!older} onClick={() => older && setMonth(older)} glyph="‹" />
+        <p className="text-sm font-medium text-ink" aria-live="polite">
+          {monthLabel(month)}
+          {idx === 0 && <span className="font-normal text-ink-3"> · so far</span>}
+        </p>
+        <MonthArrow label="Next month" disabled={!newer} onClick={() => newer && setMonth(newer)} glyph="›" />
       </div>
 
-      {state.status === "loading" && <LoadingSkeleton label="Loading monthly summary…" />}
-      {state.status === "error" && (
-        <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? () => setAttempt((a) => a + 1) : undefined} />
-      )}
-      {state.status === "done" && <SummaryView summary={state.summary} />}
+      <div className="pt-5">
+        {state.status === "loading" && <SummarySkeleton />}
+        {state.status === "error" && (
+          <ErrorCard error={state.error} onRetry={isRetryable(state.error.code) ? () => setAttempt((a) => a + 1) : undefined} />
+        )}
+        {state.status === "done" && <SummaryView summary={state.summary} />}
+      </div>
+    </div>
+  );
+}
+
+function MonthArrow({ label, glyph, disabled, onClick }: { label: string; glyph: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-lg leading-none text-ink transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {glyph}
+    </button>
+  );
+}
+
+function SummarySkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading monthly summary" className="space-y-3">
+      <div className="h-6 w-full animate-pulse rounded bg-sunken" />
+      <div className="h-6 w-3/4 animate-pulse rounded bg-sunken" />
+      <div className="mt-6 grid grid-cols-2 gap-4">
+        <div className="h-12 animate-pulse rounded bg-sunken" />
+        <div className="h-12 animate-pulse rounded bg-sunken" />
+      </div>
     </div>
   );
 }
 
 function Usd({ value, count }: { value: number | null; count: number }) {
   if (count === 0) return <span className="text-ink-3">—</span>;
-  return value === null ? <span className="text-ink-3">Value unavailable</span> : <span className="text-ink">{formatUsd(value)}</span>;
+  return value === null ? <span className="text-ink-3">Unavailable</span> : <>{formatUsd(value)}</>;
 }
 
 function SummaryView({ summary: s }: { summary: MonthSummary }) {
   const receivedCount = s.tokens.reduce((n, t) => n + t.receivedCount, 0);
   const sentCount = s.tokens.reduce((n, t) => n + t.sentCount, 0);
+  const notes: string[] = [];
+  if (!s.complete) notes.push("Only the most recent transfers could be loaded; earlier ones from this month are missing.");
+  for (const n of s.priceNotes) notes.push(n.message);
+  if (s.unpricedTransfers > 0)
+    notes.push(
+      `${s.unpricedTransfers} transfer${s.unpricedTransfers === 1 ? " has" : "s have"} no price for ${s.unpricedTransfers === 1 ? "its" : "their"} day and ${
+        s.unpricedTransfers === 1 ? "is" : "are"
+      } left out of the USD totals.`,
+    );
+  if (s.unclearTransfers > 0)
+    notes.push(`${s.unclearTransfers} transfer${s.unclearTransfers === 1 ? " is" : "s are"} unclear (direction, amount or token) and not counted.`);
+
   return (
     <>
-      <Card className="p-6">
-        <p className="text-lg leading-relaxed text-ink">{s.sentence}</p>
-      </Card>
+      <p className="font-serif text-2xl leading-snug text-ink">{s.sentence}</p>
 
-      {(s.priceNotes.length > 0 || !s.complete || s.unpricedTransfers > 0 || s.unclearTransfers > 0) && (
-        <div className="space-y-1">
-          {!s.complete && <Notice>Only the most recent transfers could be loaded; earlier ones from this month are missing.</Notice>}
-          {s.priceNotes.map((n) => (
-            <Notice key={n.message}>{n.message}</Notice>
+      <dl className="tabular mt-5 grid grid-cols-3 gap-4 border-y border-line py-4">
+        <div>
+          <dt className="text-xs text-ink-3">Money in</dt>
+          <dd className="mt-0.5 text-lg font-medium text-up">
+            <Usd value={s.receivedUsd} count={receivedCount} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-3">Money out</dt>
+          <dd className="mt-0.5 text-lg font-medium text-ink">
+            <Usd value={s.sentUsd} count={sentCount} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-3">Transactions</dt>
+          <dd className="mt-0.5 text-lg font-medium text-ink">{s.transactionCount}</dd>
+        </div>
+      </dl>
+
+      {notes.length > 0 && (
+        <div className="mt-4 space-y-1 rounded-lg bg-caution-soft px-4 py-3">
+          {notes.map((n) => (
+            <Notice key={n}>{n}</Notice>
           ))}
-          {s.unpricedTransfers > 0 && (
-            <Notice>
-              {s.unpricedTransfers} transfer{s.unpricedTransfers === 1 ? " has" : "s have"} no price for {s.unpricedTransfers === 1 ? "its" : "their"} day and{" "}
-              {s.unpricedTransfers === 1 ? "is" : "are"} left out of the USD totals.
-            </Notice>
-          )}
-          {s.unclearTransfers > 0 && (
-            <Notice>
-              {s.unclearTransfers} transfer{s.unclearTransfers === 1 ? " is" : "s are"} Unknown (unclear direction, amount or token) and not counted.
-            </Notice>
-          )}
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="Received">
-          <Usd value={s.receivedUsd} count={receivedCount} />
-        </Stat>
-        <Stat label="Sent">
-          <Usd value={s.sentUsd} count={sentCount} />
-        </Stat>
-        <Stat label="Transactions">
-          <span className="text-ink">{s.transactionCount}</span>
-        </Stat>
-      </div>
-
       {s.tokens.length > 0 && (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-3 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal @md:[&>th]:px-5">
-                <th>Token</th>
-                <th className="text-right">Received</th>
-                <th className="text-right">Sent</th>
-                <th className="hidden text-right @md:table-cell">Net amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {s.tokens.map((t) => (
-                <TokenRow key={t.mint} token={t} />
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <table className="tabular mt-5 w-full text-sm">
+          <caption className="mb-2 text-left text-xs font-medium uppercase tracking-wider text-ink-3">By token</caption>
+          <thead>
+            <tr className="border-b border-line text-left text-xs text-ink-3 [&>th]:pb-2 [&>th]:font-normal">
+              <th>Token</th>
+              <th className="text-right">In</th>
+              <th className="text-right">Out</th>
+              <th className="hidden text-right @md:table-cell">Net</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {s.tokens.map((t) => (
+              <TokenRow key={t.mint} token={t} />
+            ))}
+          </tbody>
+        </table>
       )}
 
-      <p className="px-1 text-xs text-ink-3">
-        Months are in UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Network fees are not included.
+      <p className="mt-4 text-xs leading-relaxed text-ink-3">
+        Months are UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Network fees are not
+        included.
       </p>
     </>
-  );
-}
-
-function Stat({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Card className="px-4 py-3">
-      <p className="text-xs text-ink-3">{label}</p>
-      <p className="mt-1 text-lg font-medium tabular-nums">{children}</p>
-    </Card>
   );
 }
 
 function TokenRow({ token: t }: { token: TokenSummary }) {
   const net = t.netAmount;
   const netText = `${net > 0 ? "+" : net < 0 ? "−" : ""}${formatAmount(Math.abs(net))}`;
-  const netColor = net > 0 ? "text-up" : net < 0 ? "text-down" : "text-ink-2";
+  const netColor = net > 0 ? "text-up" : net < 0 ? "text-down" : "text-ink-3";
   return (
-    <tr className="[&>td]:px-3 [&>td]:py-3 @md:[&>td]:px-5">
+    <tr className="align-top [&>td]:py-2.5">
       <td className="max-w-[7rem] font-medium text-ink @md:max-w-none" title={t.mint}>
         <div className="truncate">{t.symbol}</div>
-        {/* Phones: net goes under the symbol instead of its own column. */}
+        {/* Narrow: net goes under the symbol instead of its own column. */}
         <div className={`text-xs font-normal @md:hidden ${netColor}`}>Net {netText}</div>
       </td>
       <td className="text-right">
@@ -154,7 +174,7 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
         ) : (
           <>
             <div className="text-ink">{formatAmount(t.receivedAmount)}</div>
-            <div className="text-xs">
+            <div className="text-xs text-ink-3">
               <Usd value={t.receivedUsd} count={t.receivedCount} />
             </div>
           </>
@@ -166,7 +186,7 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
         ) : (
           <>
             <div className="text-ink">{formatAmount(t.sentAmount)}</div>
-            <div className="text-xs">
+            <div className="text-xs text-ink-3">
               <Usd value={t.sentUsd} count={t.sentCount} />
             </div>
           </>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Portfolio, PortfolioToken } from "@/lib/portfolio";
+import { allocation, type Slice } from "@/lib/portfolio-view";
 import { ErrorCard, ListSkeleton, fetchApi, isRetryable, formatAmount, formatPrice, formatUsd, shorten, type ApiError } from "./ui";
 
 export type PortfolioState = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; data: Portfolio };
@@ -47,8 +48,11 @@ export function HoldingsPanel({ state, onRetry }: { state: PortfolioState; onRet
   const priced = data.tokens.filter((t) => t.valueUsd !== null);
   const unpriced = data.tokens.filter((t) => t.valueUsd === null);
 
+  const slices = allocation(data.tokens);
+
   return (
     <div>
+      {slices.length > 1 && <AllocationBar slices={slices} />}
       <ul className="divide-y divide-line border-y border-line">
         {priced.map((t) => (
           <TokenRow key={t.mint} token={t} />
@@ -65,6 +69,29 @@ export function HoldingsPanel({ state, onRetry }: { state: PortfolioState; onRet
         </>
       )}
     </div>
+  );
+}
+
+// Restrained palette from the design tokens: ink, brass, then greys.
+const SLICE_COLORS = ["bg-ink", "bg-brass", "bg-ink-3", "bg-line-strong"];
+
+function AllocationBar({ slices }: { slices: Slice[] }) {
+  return (
+    <figure className="mb-4">
+      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" role="img" aria-label={slices.map((s) => `${s.label} ${s.pct.toFixed(0)}%`).join(", ")}>
+        {slices.map((s, i) => (
+          <div key={s.label} className={SLICE_COLORS[i % SLICE_COLORS.length]} style={{ width: `${s.pct}%` }} />
+        ))}
+      </div>
+      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
+        {slices.map((s, i) => (
+          <span key={s.label} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SLICE_COLORS[i % SLICE_COLORS.length]}`} />
+            {s.label} <span className="tabular text-ink-3">{s.pct < 1 ? "<1" : s.pct.toFixed(0)}%</span>
+          </span>
+        ))}
+      </figcaption>
+    </figure>
   );
 }
 
