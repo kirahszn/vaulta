@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vaulta — Wallet balances",
+  title: "Vaulta: Solana wallet history",
   description: "View the token balances and USD value of any Solana wallet.",
 };
 
