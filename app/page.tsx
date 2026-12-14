@@ -55,7 +55,7 @@ export default function Home() {
           Vaulta
         </div>
         <h1 className="text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">Your wallet</h1>
-        <p className="mt-2 text-zinc-400">Paste any Solana address to see what it holds, what moved, and what it&apos;s worth.</p>
+        <p className="mt-2 text-zinc-400">See what your Solana wallet holds, what moved, and what it was worth then vs now.</p>
       </header>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">

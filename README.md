@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vaulta
 
-## Getting Started
+See what a Solana wallet holds, what moved, and what it was worth then vs now.
 
-First, run the development server:
+**Live:** https://vaulta-rust.vercel.app (click "Try a demo wallet" to try it without your own address)
+
+## What it does
+
+Paste any Solana wallet address. It's read-only: no wallet connection, no signing.
+
+- **Holdings:** current SOL and token balances, with price, USD value and a wallet total.
+- **Activity:** every incoming and outgoing transfer. Each one shows its USD value **on the day it happened** ("worth then") next to its value **today** ("worth now"). Transfers are grouped by transaction and link to Solscan.
+- **Summary:** pick a month and get one plain-English line, such as "In June you received $0.78 and sent $1.49 across 3 transactions." Below it are totals and a per-token table of what was received, sent, and the net change.
+
+Missing data is never shown as $0. If a price isn't available, the app says "Value unavailable"; if a transfer is unclear, it's labelled "Unknown".
+
+## How the data APIs are used
+
+All API calls happen on the server (Next.js route handlers). Keys never reach the browser.
+
+### Helius: wallet data
+
+| What | Endpoint |
+|---|---|
+| Current balances | `GET /v1/wallet/{address}/balances` |
+| Transfer history (paged) | `GET /v1/wallet/{address}/transfers` |
+
+### CoinGecko: prices and token data
+
+| Use | Endpoint | Where it shows |
+|---|---|---|
+| **Current prices** | `/onchain/simple/networks/solana/token_price/{addresses}` | Holdings values, Activity "worth now" |
+| **Historical SOL prices** | `/coins/solana/market_chart/range` (daily points for past days, intraday for today) | SOL "worth then" |
+| **Pool price data for tokens** | `/onchain/networks/solana/tokens/{mint}/pools` picks the token's most liquid pool, then `/onchain/networks/solana/pools/{pool}/ohlcv/day` gives daily candles | Token "worth then", Summary totals |
+| **Token symbols** | `/onchain/networks/solana/tokens/multi/{addresses}` | Fills in names Helius leaves blank (e.g. USDC in some transfers) |
+
+Pricing rules:
+
+- A transfer is valued at the closing price of **its own UTC day**. Transfers made today use the latest price so far.
+- If that day has no price, the value is unavailable. The app never uses an older day's price instead.
+- Daily prices and token symbols are cached in memory to save API calls.
+- The app uses the Pro API when a Pro key is set, and the Demo API otherwise.
+
+## Run it locally
+
+Requires Node.js 20.9 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local` in the project root:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+HELIUS_API_KEY=
+COINGECKO_DEMO_API_KEY=
+# optional; used instead of the Demo key when set
+COINGECKO_PRO_API_KEY=
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then:
 
-## Learn More
+```bash
+npm run dev     # http://localhost:3000
+npm test        # unit tests (Vitest)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Known limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **History:** the Summary covers the current month and the 6 before it. CoinGecko's daily token data only reaches back about 6 months, so older transfers may show "Value unavailable".
+- **No swap detection:** a swap appears as separate in and out transfers inside one transaction. It isn't labelled as a trade, and no profit or loss is calculated.
+- **Network fees aren't counted** in any total.
+- **Very busy wallets:** a summary loads up to 200 recent transactions. If the month reaches further back than that, the summary says it's incomplete.
+- **Tokens without a liquid pool** on CoinGecko have no price.
