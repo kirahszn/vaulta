@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { formatUsd, usd } from "@/lib/format";
 
 export type ApiError = { code: string; message: string };
@@ -38,22 +40,59 @@ export async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<{ 
 }
 
 // ---------- building blocks ----------
+export function Logo() {
+  return (
+    <span className="flex items-center gap-2">
+      <svg viewBox="0 0 32 32" aria-hidden="true" className="h-7 w-7">
+        <rect width="32" height="32" rx="8" className="fill-ink" />
+        <circle cx="16" cy="16" r="8" fill="none" stroke="#C9A24D" strokeWidth="2.5" />
+        <circle cx="16" cy="16" r="2.5" fill="#C9A24D" />
+      </svg>
+      <span className="text-[15px] font-semibold tracking-tight text-ink">Vaulta</span>
+    </span>
+  );
+}
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-white/10 bg-white/[0.02] backdrop-blur ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-line bg-surface ${className}`}>{children}</div>;
+}
+
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard blocked (e.g. insecure context); nothing else to do.
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={label}
+      title={label}
+      className="shrink-0 rounded-md px-1.5 py-0.5 text-xs text-ink-3 transition hover:bg-sunken hover:text-ink"
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
 }
 
 export function LoadingSkeleton({ label }: { label: string }) {
   return (
     <Card className="p-6">
       <div role="status" aria-busy="true">
-        <p className="text-sm text-zinc-500">{label}</p>
-        <div className="mt-3 h-9 w-48 max-w-full animate-pulse rounded bg-white/10" />
+        <p className="text-sm text-ink-3">{label}</p>
+        <div className="mt-3 h-9 w-48 max-w-full animate-pulse rounded bg-sunken" />
         <div className="mt-8 space-y-4">
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex items-center gap-3">
-              <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-white/10" />
-              <div className="h-4 flex-1 animate-pulse rounded bg-white/10" />
-              <div className="h-4 w-20 shrink-0 animate-pulse rounded bg-white/10" />
+              <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-sunken" />
+              <div className="h-4 flex-1 animate-pulse rounded bg-sunken" />
+              <div className="h-4 w-20 shrink-0 animate-pulse rounded bg-sunken" />
             </div>
           ))}
         </div>
@@ -84,9 +123,9 @@ export function errorTitle(code: string): string {
 
 export function ErrorCard({ error, action, onRetry }: { error: ApiError; action?: ReactNode; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5">
-      <p className="font-medium text-red-300">{errorTitle(error.code)}</p>
-      <p className="mt-1 text-sm text-red-200/80">{error.message}</p>
+    <div role="alert" className="rounded-xl border border-line bg-surface p-5">
+      <p className="font-medium text-ink">{errorTitle(error.code)}</p>
+      <p className="mt-1 text-sm text-ink-2">{error.message}</p>
       {action && <div className="mt-3">{action}</div>}
       {!action && onRetry && (
         <div className="mt-3">
@@ -102,7 +141,7 @@ export function RetryButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg border border-red-400/30 px-3 py-1.5 text-sm font-medium text-red-200 transition hover:bg-red-400/10 active:scale-[0.98]"
+      className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-sunken active:scale-[0.98]"
     >
       Try again
     </button>
@@ -115,5 +154,5 @@ export function isRetryable(code: string): boolean {
 }
 
 export function Notice({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-amber-300/80">{children}</p>;
+  return <p className="text-sm text-caution">{children}</p>;
 }

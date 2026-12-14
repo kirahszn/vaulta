@@ -33,8 +33,8 @@ function PortfolioView({ data }: { data: Portfolio }) {
   if (data.tokens.length === 0) {
     return (
       <Card className="px-6 py-12 text-center">
-        <p className="font-medium text-zinc-200">This wallet is empty</p>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="font-medium text-ink">This wallet is empty</p>
+        <p className="mt-1 text-sm text-ink0">
           No SOL or tokens found for <span className="font-mono">{shorten(data.address)}</span>.
         </p>
       </Card>
@@ -43,11 +43,9 @@ function PortfolioView({ data }: { data: Portfolio }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-white/10 p-6">
-        <p className="text-sm text-zinc-400">
-          Total value · <span className="font-mono">{shorten(data.address)}</span>
-        </p>
-        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-zinc-50">{usd.format(data.totalUsd)}</p>
+      <div className="border-b border-line p-6">
+        <p className="text-sm text-ink-2">Total value</p>
+        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-ink">{usd.format(data.totalUsd)}</p>
         <div className="mt-2 space-y-1">
           {data.unpricedCount > 0 && (
             <Notice>
@@ -61,25 +59,25 @@ function PortfolioView({ data }: { data: Portfolio }) {
       {/* Desktop / tablet table */}
       <table className="hidden w-full text-sm sm:table">
         <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-zinc-500">
+          <tr className="text-left text-xs uppercase tracking-wider text-ink0">
             <th className="px-6 py-3 font-medium">Token</th>
             <th className="px-6 py-3 text-right font-medium">Amount</th>
             <th className="px-6 py-3 text-right font-medium">Price</th>
             <th className="px-6 py-3 text-right font-medium">Value</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-line">
           {data.tokens.map((t) => (
-            <tr key={t.mint} className="transition hover:bg-white/[0.02]">
+            <tr key={t.mint} className="transition hover:bg-paper">
               <td className="px-6 py-4">
                 <TokenLabel token={t} />
               </td>
-              <td className="px-6 py-4 text-right tabular-nums text-zinc-200">{formatAmount(t.amount)}</td>
+              <td className="px-6 py-4 text-right tabular-nums text-ink">{formatAmount(t.amount)}</td>
               <td className="px-6 py-4 text-right tabular-nums">
                 <Price value={t.priceUsd} />
               </td>
-              <td className="px-6 py-4 text-right tabular-nums font-medium text-zinc-50">
-                {t.valueUsd === null ? <span className="text-zinc-600">—</span> : formatUsd(t.valueUsd)}
+              <td className="px-6 py-4 text-right tabular-nums font-medium text-ink">
+                {t.valueUsd === null ? <span className="text-ink-3">—</span> : formatUsd(t.valueUsd)}
               </td>
             </tr>
           ))}
@@ -87,15 +85,15 @@ function PortfolioView({ data }: { data: Portfolio }) {
       </table>
 
       {/* Mobile list */}
-      <ul className="divide-y divide-white/5 sm:hidden">
+      <ul className="divide-y divide-line sm:hidden">
         {data.tokens.map((t) => (
           <li key={t.mint} className="flex items-center justify-between gap-3 px-5 py-4">
             <TokenLabel token={t} />
             <div className="text-right text-sm tabular-nums">
-              <p className="font-medium text-zinc-50">
-                {t.valueUsd === null ? <span className="text-zinc-600">—</span> : formatUsd(t.valueUsd)}
+              <p className="font-medium text-ink">
+                {t.valueUsd === null ? <span className="text-ink-3">—</span> : formatUsd(t.valueUsd)}
               </p>
-              <p className="text-zinc-400">{formatAmount(t.amount)}</p>
+              <p className="text-ink-2">{formatAmount(t.amount)}</p>
               <p className="text-xs">
                 <Price value={t.priceUsd} />
               </p>
@@ -109,9 +107,9 @@ function PortfolioView({ data }: { data: Portfolio }) {
 
 function Price({ value }: { value: number | null }) {
   return value === null ? (
-    <span className="text-zinc-500">Price unavailable</span>
+    <span className="text-ink0">Price unavailable</span>
   ) : (
-    <span className="text-zinc-300">{formatPrice(value)}</span>
+    <span className="text-ink-2">{formatPrice(value)}</span>
   );
 }
 
@@ -120,8 +118,8 @@ function TokenLabel({ token }: { token: PortfolioToken }) {
     <div className="flex min-w-0 items-center gap-3">
       <TokenLogo token={token} />
       <div className="min-w-0">
-        <p className="truncate font-medium text-zinc-100">{token.symbol}</p>
-        <p className="truncate text-xs text-zinc-500">{token.name ?? shorten(token.mint)}</p>
+        <p className="truncate font-medium text-ink">{token.symbol}</p>
+        <p className="truncate text-xs text-ink0">{token.name ?? shorten(token.mint)}</p>
       </div>
     </div>
   );
@@ -131,7 +129,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
   const [failed, setFailed] = useState(false);
   if (!token.logoUrl || failed) {
     return (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/30 to-teal-400/20 text-xs font-semibold text-zinc-200 ring-1 ring-white/10">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2 ring-1 ring-line">
         {token.symbol.slice(0, 2).toUpperCase()}
       </div>
     );
@@ -147,7 +145,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-9 w-9 shrink-0 rounded-full bg-white/5 object-cover ring-1 ring-white/10"
+      className="h-9 w-9 shrink-0 rounded-full bg-sunken object-cover ring-1 ring-line"
     />
   );
 }

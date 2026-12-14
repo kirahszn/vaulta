@@ -28,14 +28,14 @@ export function SummaryPanel({ address }: { address: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="summary-month" className="text-sm text-zinc-400">
+        <label htmlFor="summary-month" className="text-sm text-ink-2">
           Month (UTC)
         </label>
         <select
           id="summary-month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-100 outline-none focus:border-violet-400/60"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink outline-none focus:border-brass"
         >
           {months.map((m) => (
             <option key={m} value={m}>
@@ -56,8 +56,8 @@ export function SummaryPanel({ address }: { address: string }) {
 }
 
 function Usd({ value, count }: { value: number | null; count: number }) {
-  if (count === 0) return <span className="text-zinc-600">—</span>;
-  return value === null ? <span className="text-zinc-500">Value unavailable</span> : <span className="text-zinc-100">{formatUsd(value)}</span>;
+  if (count === 0) return <span className="text-ink-3">—</span>;
+  return value === null ? <span className="text-ink0">Value unavailable</span> : <span className="text-ink">{formatUsd(value)}</span>;
 }
 
 function SummaryView({ summary: s }: { summary: MonthSummary }) {
@@ -66,7 +66,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
   return (
     <>
       <Card className="p-6">
-        <p className="text-lg leading-relaxed text-zinc-100">{s.sentence}</p>
+        <p className="text-lg leading-relaxed text-ink">{s.sentence}</p>
       </Card>
 
       {(s.priceNotes.length > 0 || !s.complete || s.unpricedTransfers > 0 || s.unclearTransfers > 0) && (
@@ -97,7 +97,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
           <Usd value={s.sentUsd} count={sentCount} />
         </Stat>
         <Stat label="Transactions">
-          <span className="text-zinc-100">{s.transactionCount}</span>
+          <span className="text-ink">{s.transactionCount}</span>
         </Stat>
       </div>
 
@@ -105,14 +105,14 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         <Card className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
             <thead>
-              <tr className="border-b border-white/5 text-left text-xs text-zinc-500 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal sm:[&>th]:px-5">
+              <tr className="border-b border-line text-left text-xs text-ink0 [&>th]:px-3 [&>th]:py-3 [&>th]:font-normal sm:[&>th]:px-5">
                 <th>Token</th>
                 <th className="text-right">Received</th>
                 <th className="text-right">Sent</th>
                 <th className="hidden text-right sm:table-cell">Net amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-line">
               {s.tokens.map((t) => (
                 <TokenRow key={t.mint} token={t} />
               ))}
@@ -121,7 +121,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         </Card>
       )}
 
-      <p className="px-1 text-xs text-zinc-500">
+      <p className="px-1 text-xs text-ink0">
         Months are in UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Network fees are not included.
       </p>
     </>
@@ -131,7 +131,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Card className="px-4 py-3">
-      <p className="text-xs text-zinc-500">{label}</p>
+      <p className="text-xs text-ink0">{label}</p>
       <p className="mt-1 text-lg font-medium tabular-nums">{children}</p>
     </Card>
   );
@@ -140,20 +140,20 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 function TokenRow({ token: t }: { token: TokenSummary }) {
   const net = t.netAmount;
   const netText = `${net > 0 ? "+" : net < 0 ? "−" : ""}${formatAmount(Math.abs(net))}`;
-  const netColor = net > 0 ? "text-emerald-300" : net < 0 ? "text-rose-300" : "text-zinc-400";
+  const netColor = net > 0 ? "text-up" : net < 0 ? "text-down" : "text-ink-2";
   return (
     <tr className="[&>td]:px-3 [&>td]:py-3 sm:[&>td]:px-5">
-      <td className="max-w-[7rem] font-medium text-zinc-200 sm:max-w-none" title={t.mint}>
+      <td className="max-w-[7rem] font-medium text-ink sm:max-w-none" title={t.mint}>
         <div className="truncate">{t.symbol}</div>
         {/* Phones: net goes under the symbol instead of its own column. */}
         <div className={`text-xs font-normal sm:hidden ${netColor}`}>Net {netText}</div>
       </td>
       <td className="text-right">
         {t.receivedCount === 0 ? (
-          <span className="text-zinc-600">—</span>
+          <span className="text-ink-3">—</span>
         ) : (
           <>
-            <div className="text-zinc-100">{formatAmount(t.receivedAmount)}</div>
+            <div className="text-ink">{formatAmount(t.receivedAmount)}</div>
             <div className="text-xs">
               <Usd value={t.receivedUsd} count={t.receivedCount} />
             </div>
@@ -162,10 +162,10 @@ function TokenRow({ token: t }: { token: TokenSummary }) {
       </td>
       <td className="text-right">
         {t.sentCount === 0 ? (
-          <span className="text-zinc-600">—</span>
+          <span className="text-ink-3">—</span>
         ) : (
           <>
-            <div className="text-zinc-100">{formatAmount(t.sentAmount)}</div>
+            <div className="text-ink">{formatAmount(t.sentAmount)}</div>
             <div className="text-xs">
               <Usd value={t.sentUsd} count={t.sentCount} />
             </div>

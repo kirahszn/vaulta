@@ -1,19 +1,57 @@
 @import "tailwindcss";
 
+/*
+ * Vaulta design tokens. Components use these names (bg-paper, text-ink-2, border-line, …)
+ * instead of raw colours, so the whole look is set here.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Surfaces */
+  --color-paper: #f7f6f2; /* page background */
+  --color-surface: #ffffff; /* raised areas: panels, inputs */
+  --color-sunken: #efede7; /* hover rows, skeletons, quiet fills */
+  --color-line: #e6e4de; /* hairlines and borders */
+  --color-line-strong: #d6d3ca;
+
+  /* Text */
+  --color-ink: #16171a; /* primary text, primary buttons */
+  --color-ink-2: #5b5e66; /* secondary text */
+  --color-ink-3: #8e9199; /* labels, captions */
+
+  /* Brand: used sparingly (logo, selected states, focus) */
+  --color-brass: #a07a2e;
+  --color-brass-soft: #f3ead6;
+
+  /* Meaning */
+  --color-up: #1b7f4c; /* money in, gains */
+  --color-down: #b42318; /* money out, losses */
+  --color-caution: #8a5a00; /* partial data */
+  --color-caution-soft: #fbf3df;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #09090b;
-  background-image:
-    radial-gradient(60rem 30rem at 50% -10rem, rgba(167, 139, 250, 0.10), transparent 70%),
-    radial-gradient(40rem 20rem at 85% 0%, rgba(45, 212, 191, 0.06), transparent 70%);
-  background-repeat: no-repeat;
-  color: #fafafa;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-feature-settings: "ss01";
+}
+
+/* Money and amounts always line up in columns. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-brass-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
 }
