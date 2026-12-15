@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ActivityPanel } from "./components/activity";
 import { HoldingsPanel, usePortfolio, type PortfolioState } from "./components/holdings";
 import { ConnectButtons, useWalletConnection, WalletIcon, type Connection } from "./components/connect";
@@ -44,7 +44,26 @@ export default function Home() {
     reset();
   }
 
+  // Browser Back from a wallet returns to the home page.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (!(e.state as { vaulta?: string } | null)?.vaulta) showHome();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /** Back to the home page. Uses browser history when a wallet view was pushed, so Back and this stay in sync. */
   function reset() {
+    if ((window.history.state as { vaulta?: string } | null)?.vaulta) {
+      window.history.back();
+      return;
+    }
+    showHome();
+  }
+
+  function showHome() {
+    window.scrollTo({ top: 0 });
     setQuery(null);
     setInput("");
     setInputError(null);
@@ -57,6 +76,8 @@ export default function Home() {
       return;
     }
     setInputError(null);
+    if (!(window.history.state as { vaulta?: string } | null)?.vaulta) window.history.pushState({ vaulta: "wallet" }, "");
+    window.scrollTo({ top: 0 });
     const id = (query?.id ?? 0) + 1;
     setQuery({ address: value, id });
   }
@@ -238,6 +259,15 @@ function WalletView({
 
   return (
     <>
+      <div className="pt-6">
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/70 px-4 py-2 text-sm font-medium text-ink transition hover:border-brass/70 hover:text-brass"
+        >
+          <span aria-hidden="true">←</span> Back to home
+        </button>
+      </div>
       <WalletHeader address={address} portfolio={portfolio.state} connection={connection} onDisconnect={onDisconnect} />
 
       <div role="tablist" aria-label="Wallet views" className="mb-6 flex gap-6 border-b border-line lg:hidden">
@@ -325,7 +355,7 @@ function WalletHeader({
   onDisconnect: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-6 pb-10 pt-10 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-6 pb-10 pt-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {connection && (
           <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
