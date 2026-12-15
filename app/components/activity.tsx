@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mergeEntries, type ActivityEntry, type ActivityMove, type ActivityPage, type PriceNote } from "@/lib/activity-shared";
-import { changePct, dayLabel, entryKind, entryTitle, groupByDay, type EntryKind } from "@/lib/activity-view";
+import { changePct, combineMoves, dayLabel, entryKind, entryTitle, groupByDay, type EntryKind } from "@/lib/activity-view";
 import { CopyButton, ErrorCard, ListSkeleton, Notice, RetryButton, fetchApi, isRetryable, formatAmount, formatUsd, shorten, type ApiError } from "./ui";
 
 type State =
@@ -167,10 +167,13 @@ const ICONS: Record<EntryKind, { glyph: string; className: string; label: string
 function EntryRow({ entry }: { entry: ActivityEntry }) {
   const kind = entryKind(entry);
   const icon = ICONS[kind];
-  const counterparties = [...new Set(entry.moves.map((m) => m.counterpartyShort).filter((c): c is string => c !== null))];
+  // A swap's counterparties are pools or market makers, not people: list them only in the details.
+  const counterparties =
+    kind === "swap" ? [] : [...new Set(entry.moves.map((m) => m.counterpartyShort).filter((c): c is string => c !== null))];
   const prep = kind === "received" ? "From" : kind === "sent" ? "To" : kind === "swap" ? "Via" : "With";
-  // Swaps show what arrived first, then what left.
-  const moves = kind === "swap" ? [...entry.moves.filter((m) => m.direction === "in"), ...entry.moves.filter((m) => m.direction === "out")] : entry.moves;
+  // Swaps show what arrived first, then the total that left (its legs are listed in the details).
+  const swapMoves = kind === "swap" ? combineMoves(entry.moves) : [];
+  const moves = kind === "swap" ? [...swapMoves.filter((m) => m.direction === "in"), ...swapMoves.filter((m) => m.direction === "out")] : entry.moves;
 
   return (
     <li>

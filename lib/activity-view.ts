@@ -15,20 +15,50 @@ export function entryKind(entry: ActivityEntry): EntryKind {
   const ins = moves.filter((m) => m.direction === "in");
   const unknown = moves.length - outs.length - ins.length;
   if (unknown > 0) return moves.length === unknown ? "unknown" : "mixed";
+  // Swap: everything that left is one token, everything that arrived is one different token.
+  // The token that left may be split into several legs (e.g. SOL to the market maker plus a
+  // small platform fee), which is how Phantom's swaps show up on-chain.
+  const outMints = new Set(outs.map((m) => m.mint));
+  const inMints = new Set(ins.map((m) => m.mint));
   if (
-    outs.length === 1 &&
-    ins.length === 1 &&
-    outs[0].amount !== null &&
-    ins[0].amount !== null &&
-    outs[0].mint !== null &&
-    ins[0].mint !== null &&
-    outs[0].mint !== ins[0].mint
+    outs.length > 0 &&
+    ins.length > 0 &&
+    outMints.size === 1 &&
+    inMints.size === 1 &&
+    !outMints.has(null) &&
+    !inMints.has(null) &&
+    [...outMints][0] !== [...inMints][0] &&
+    moves.every((m) => m.amount !== null)
   ) {
     return "swap";
   }
   if (outs.length === 0) return "received";
   if (ins.length === 0) return "sent";
   return "mixed";
+}
+
+/**
+ * Merge moves of the same token in the same direction into one, summing amounts and values.
+ * A summed value is null if any part is null (never a partial total).
+ */
+export function combineMoves(moves: ActivityMove[]): ActivityMove[] {
+  const out: ActivityMove[] = [];
+  const sum = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
+  for (const m of moves) {
+    const prev = out.find((o) => o.direction === m.direction && o.mint !== null && o.mint === m.mint);
+    if (!prev) {
+      out.push({ ...m });
+      continue;
+    }
+    prev.amount = sum(prev.amount, m.amount);
+    prev.valueThenUsd = sum(prev.valueThenUsd, m.valueThenUsd);
+    prev.valueNowUsd = sum(prev.valueNowUsd, m.valueNowUsd);
+    if (prev.counterparty !== m.counterparty) {
+      prev.counterparty = null;
+      prev.counterpartyShort = null;
+    }
+  }
+  return out;
 }
 
 function uniqueSymbols(moves: ActivityMove[]): string {

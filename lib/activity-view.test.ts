@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityEntry, ActivityMove } from "./activity-shared";
-import { changePct, dayLabel, entryKind, entryTitle, groupByDay } from "./activity-view";
+import { changePct, combineMoves, dayLabel, entryKind, entryTitle, groupByDay } from "./activity-view";
 
 const move = (p: Partial<ActivityMove>): ActivityMove => ({
   direction: "in",
@@ -60,5 +60,37 @@ describe("dayLabel / groupByDay", () => {
       ["2026-12-10", 1],
       ["unknown", 1],
     ]);
+  });
+});
+
+describe("swap with split legs (real Phantom swap, 14 Dec 2026)", () => {
+  const SOL = "So11111111111111111111111111111111111111111";
+  const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const mv = (direction: "in" | "out", mint: string, symbol: string, amount: number, cp: string, then: number | null) => ({
+    direction, mint, kind: "token" as const, symbol, amount, counterparty: cp, counterpartyShort: cp, valueThenUsd: then, valueNowUsd: then,
+  });
+  const e = {
+    signature: "5mnj", timestamp: 1, day: "2026-12-14",
+    moves: [
+      mv("in", USDC, "USDC", 1.74234, "Grr9", 1.74),
+      mv("out", SOL, "SOL", 0.00003, "ADKK", 0.002),
+      mv("out", SOL, "SOL", 0.000754475, "Egep", 0.04),
+      mv("out", SOL, "SOL", 0.02997, "Bukt", 1.67),
+    ],
+  };
+  it("is a swap", () => {
+    expect(entryKind(e)).toBe("swap");
+    expect(entryTitle(e)).toBe("Swapped SOL for USDC");
+  });
+  it("combines the SOL legs", () => {
+    const c = combineMoves(e.moves);
+    expect(c).toHaveLength(2);
+    expect(c[1].amount).toBeCloseTo(0.030754475, 9);
+    expect(c[1].valueThenUsd).toBeCloseTo(1.712, 6);
+    expect(c[1].counterparty).toBeNull();
+  });
+  it("is not a swap when a leg has an unknown amount or two tokens left", () => {
+    expect(entryKind({ ...e, moves: [...e.moves, { ...e.moves[1], amount: null }] })).toBe("mixed");
+    expect(entryKind({ ...e, moves: [...e.moves, mv("out", "BONK", "BONK", 1, "x", null)] })).toBe("mixed");
   });
 });
