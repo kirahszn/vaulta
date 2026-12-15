@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ActivityPanel } from "./components/activity";
 import { HoldingsPanel, usePortfolio, type PortfolioState } from "./components/holdings";
+import { ConnectButtons, useWalletConnection, WalletIcon, type Connection } from "./components/connect";
 import { Landing } from "./components/landing";
 import { SummaryPanel } from "./components/summary";
 import { CopyButton, ErrorCard, Logo, shorten, usd } from "./components/ui";
@@ -17,7 +18,16 @@ export default function Home() {
   const [inputError, setInputError] = useState<string | null>(null);
   // Each submit gets a new id so panels remount and refetch, even for the same address.
   const [query, setQuery] = useState<{ address: string; id: number } | null>(null);
-  
+  // Read-only wallet connection: a connected (or switched) account loads like a pasted address.
+  const wallet = useWalletConnection((c) => {
+    if (c) {
+      setInput(c.address);
+      load(c.address);
+    } else {
+      reset();
+    }
+  });
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     load(input);
@@ -26,6 +36,11 @@ export default function Home() {
   function tryDemo() {
     setInput(DEMO_WALLET);
     load(DEMO_WALLET);
+  }
+
+  async function disconnect() {
+    await wallet.disconnect();
+    reset();
   }
 
   function reset() {
@@ -80,7 +95,12 @@ export default function Home() {
 
       <main className={`mx-auto w-full flex-1 px-4 pb-20 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
         {!query ? (
-          <Landing form={<AddressForm input={input} onInput={setInput} onSubmit={onSubmit} />} onDemo={tryDemo} error={inputError} />
+          <Landing
+            form={<AddressForm input={input} onInput={setInput} onSubmit={onSubmit} />}
+            connect={<ConnectButtons onConnect={wallet.connect} connecting={wallet.connecting} />}
+            onDemo={tryDemo}
+            error={inputError}
+          />
         ) : (
           <>
             {inputError && (
@@ -88,14 +108,20 @@ export default function Home() {
                 <ErrorCard error={{ code: "MISSING_ADDRESS", message: inputError }} />
               </div>
             )}
-            <WalletView key={query.id} address={query.address} onReset={reset} />
+            <WalletView
+              key={query.id}
+              address={query.address}
+              onReset={reset}
+              connection={wallet.connection?.address === query.address ? wallet.connection : null}
+              onDisconnect={disconnect}
+            />
           </>
         )}
       </main>
 
       <footer className="border-t border-line">
         <div className={`mx-auto flex w-full flex-col gap-1 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:justify-between sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
-          <p>Read-only. Vaulta never asks you to connect or sign anything.</p>
+          <p>Read-only. Vaulta never asks you to sign anything.</p>
           <p>Prices by CoinGecko · Wallet data by Helius</p>
         </div>
       </footer>
@@ -164,7 +190,17 @@ function useIsDesktop(): boolean {
  * One loaded wallet. Desktop: Activity as the main column, Holdings and Monthly beside it.
  * Phone: tabs, Activity first. On phones, Holdings and Monthly load only once opened.
  */
-function WalletView({ address, onReset }: { address: string; onReset: () => void }) {
+function WalletView({
+  address,
+  onReset,
+  connection,
+  onDisconnect,
+}: {
+  address: string;
+  onReset: () => void;
+  connection: Connection | null;
+  onDisconnect: () => void;
+}) {
   const portfolio = usePortfolio(address);
   const isDesktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>("activity");
@@ -201,7 +237,7 @@ function WalletView({ address, onReset }: { address: string; onReset: () => void
 
   return (
     <>
-      <WalletHeader address={address} portfolio={portfolio.state} />
+      <WalletHeader address={address} portfolio={portfolio.state} connection={connection} onDisconnect={onDisconnect} />
 
       <div role="tablist" aria-label="Wallet views" className="mb-6 flex gap-6 border-b border-line lg:hidden">
         {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
@@ -258,10 +294,32 @@ function Money({ value }: { value: number }) {
 
 const updatedFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-function WalletHeader({ address, portfolio }: { address: string; portfolio: PortfolioState }) {
+function WalletHeader({
+  address,
+  portfolio,
+  connection,
+  onDisconnect,
+}: {
+  address: string;
+  portfolio: PortfolioState;
+  connection: Connection | null;
+  onDisconnect: () => void;
+}) {
   return (
     <div className="flex flex-col gap-6 pb-8 pt-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
+        {connection && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 font-medium text-ink">
+              <WalletIcon name={connection.wallet} className="h-4 w-4" />
+              Connected with {connection.wallet}
+            </span>
+            <button type="button" onClick={onDisconnect} className="font-medium text-ink-3 underline-offset-2 transition hover:text-ink hover:underline">
+              Disconnect
+            </button>
+            <span className="w-full text-ink-3">To switch account, change it in {connection.wallet}. Vaulta follows.</span>
+          </div>
+        )}
         <div className="flex items-center gap-2 text-sm text-ink-2">
           <span className="font-mono text-ink" title={address}>
             {shorten(address)}

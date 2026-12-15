@@ -7,7 +7,17 @@ import type { ReactNode } from "react";
  * Everything here describes what the app really does; the product visual is labelled
  * as an illustration with sample numbers, never presented as live data.
  */
-export function Landing({ form, error, onDemo }: { form: ReactNode; error: string | null; onDemo: () => void }) {
+export function Landing({
+  form,
+  connect,
+  error,
+  onDemo,
+}: {
+  form: ReactNode;
+  connect: ReactNode;
+  error: string | null;
+  onDemo: () => void;
+}) {
   function focusAddress() {
     const el = document.getElementById("address");
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -33,7 +43,15 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
               {error}
             </p>
           )}
-          <p className="mt-3 text-sm text-ink-3">Read-only. No wallet connection, no signing, no sign-up.</p>
+          <div className="my-4 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink-3">
+            <span className="h-px flex-1 bg-line" />
+            or connect a wallet
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          {connect}
+          <p className="mt-3 text-sm text-ink-3">
+            Read-only. Connecting only shares your public address. Vaulta never asks you to sign anything. No sign-up.
+          </p>
         </div>
       </section>
 
@@ -60,7 +78,7 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
         <StartCard
           eyebrow="Vaulta · Your wallet"
           title="Read your own statement."
-          body="Paste any Solana address you want to understand: yours, a project treasury, or a wallet you follow."
+          body="Connect Phantom or Solflare to load your own wallet, or paste any Solana address: yours, a project treasury, or a wallet you follow."
         >
           <button
             type="button"
@@ -401,14 +419,14 @@ const FEATURES: { title: string; body: string; tone: string; icon: ReactNode }[]
   },
   {
     title: "Read-only and safe",
-    body: "Vaulta never asks you to connect a wallet or sign anything. Paste an address and read.",
+    body: "Connect Phantom or Solflare read-only, or just paste an address. Vaulta never asks you to sign anything.",
     tone: "bg-sunken text-ink",
     icon: <ShieldIcon />,
   },
 ];
 
 const STEPS = [
-  { title: "Paste an address", body: "Any public Solana wallet address works. Or open the demo wallet in one click." },
+  { title: "Connect or paste", body: "Connect Phantom or Solflare, or paste any public Solana address. Or open the demo wallet in one click." },
   { title: "Vaulta reads the chain", body: "Balances and transfers come from Helius. Prices, past and present, come from CoinGecko." },
   { title: "Read your statement", body: "See holdings, every transfer valued then and now, and a plain-English monthly summary." },
 ];
@@ -434,11 +452,11 @@ const PROBLEMS = [
 const FAQ = [
   {
     q: "Is Vaulta safe to use?",
-    a: "Yes. Vaulta is read-only. It never asks you to connect a wallet, sign a transaction or share a private key. It only needs a public address, which anyone can already look up on Solana.",
+    a: "Yes. Vaulta is read-only. Connecting a wallet only shares its public address, which anyone can already look up on Solana. Vaulta never asks you to sign a transaction or share a private key.",
   },
   {
     q: "Do I need to connect my wallet or sign up?",
-    a: "No. Paste any Solana address, or open the demo wallet. There are no accounts and no sign-up.",
+    a: "No. Connecting Phantom or Solflare is optional. You can paste any Solana address, or open the demo wallet. There are no accounts and no sign-up. On a phone, Connect opens Vaulta inside the wallet app's own browser.",
   },
   {
     q: "Where do the prices come from?",

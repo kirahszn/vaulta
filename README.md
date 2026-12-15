@@ -6,7 +6,7 @@ See what a Solana wallet holds, what moved, and what it was worth then vs now.
 
 ## What it does
 
-Paste any Solana wallet address. It's read-only: no wallet connection, no signing.
+Connect Phantom or Solflare, or paste any Solana wallet address. It's read-only: connecting only shares your public address, and Vaulta never asks you to sign anything.
 
 - **Activity:** every incoming and outgoing transfer, grouped by day and written in plain English ("Received SOL", "Sent USDC", "Swapped SOL for USDC"). Each amount shows its USD value **on the day it happened** next to its value **today**, with the percent change. Tap a transaction for the exact time, addresses and a Solscan link.
 - **Holdings:** current SOL and token balances with price and USD value, the wallet total, and a bar showing how the value is split.
