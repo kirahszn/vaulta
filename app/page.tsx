@@ -56,12 +56,16 @@ export default function Home() {
             <AddressForm compact input={input} onInput={setInput} onSubmit={onSubmit} />
           ) : (
             <nav aria-label="Main" className="flex items-center gap-6 text-sm font-medium text-ink-2">
-              <a href="#features" className="hidden transition hover:text-ink sm:inline">
-                Features
-              </a>
-              <a href="#how" className="hidden transition hover:text-ink sm:inline">
-                How it works
-              </a>
+              {[
+                ["#problem", "Problem"],
+                ["#features", "Features"],
+                ["#how", "How it works"],
+                ["#faq", "FAQ"],
+              ].map(([href, label]) => (
+                <a key={href} href={href} className="hidden transition hover:text-ink md:inline">
+                  {label}
+                </a>
+              ))}
               <button
                 type="button"
                 onClick={tryDemo}

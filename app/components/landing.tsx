@@ -72,7 +72,54 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
         </StartCard>
       </section>
 
-      {/* 4. Features */}
+      {/* 4. The problem */}
+      <section id="problem" className="mt-24 scroll-mt-24">
+        <SectionHeading eyebrow="The problem" title="Your wallet history is a wall of hashes" />
+        <p className="mt-4 max-w-2xl leading-relaxed text-ink-2">
+          Solana moves fast and cheap, so wallets pile up dozens of transfers. The tools to read them were built for developers, not
+          for people asking simple money questions.
+        </p>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {PROBLEMS.map((p) => (
+            <div key={p.title} className="rounded-2xl border border-line bg-surface p-6">
+              <p className="text-sm font-semibold text-ink-3">&ldquo;{p.question}&rdquo;</p>
+              <h3 className="mt-3 text-lg font-bold text-ink">{p.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{p.body}</p>
+            </div>
+          ))}
+        </div>
+        <figure className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-line bg-sunken p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-3">On a block explorer</p>
+            <div aria-hidden="true" className="mt-4 space-y-1.5 break-all font-mono text-xs leading-relaxed text-ink-3">
+              <p>Signature 4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZAMdL4VZHirAn…</p>
+              <p>Program 11111111111111111111111111111111</p>
+              <p>Instruction: Transfer · lamports: 40000000</p>
+              <p>Source 9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin</p>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brass">On Vaulta</p>
+            <div aria-hidden="true" className="mt-4 flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-up/10 text-sm font-semibold text-up">↓</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">Received SOL</p>
+                <p className="text-xs text-ink-3">From 9xQe…VFin · 10 Dec, 20:53</p>
+              </div>
+              <div className="tabular text-right">
+                <p className="font-semibold text-up">+0.04 SOL</p>
+                <p className="text-xs text-ink-3">
+                  $2.31 → <span className="text-ink-2">$2.36</span> <span className="font-medium text-up">+2.2%</span>
+                </p>
+              </div>
+            </div>
+            <p className="mt-5 text-sm leading-relaxed text-ink-2">The same kind of transfer, in words and dollars you can act on.</p>
+          </div>
+          <figcaption className="text-xs text-ink-3 md:col-span-2">Illustration with sample values.</figcaption>
+        </figure>
+      </section>
+
+      {/* 5. Features */}
       <section id="features" className="mt-24 scroll-mt-24">
         <SectionHeading eyebrow="What you get" title="Everything a wallet statement should tell you" />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -86,7 +133,7 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
         </div>
       </section>
 
-      {/* 5. How it works */}
+      {/* 6. How it works */}
       <section id="how" className="mt-24 scroll-mt-24">
         <SectionHeading eyebrow="How it works" title="From address to answers in three steps" />
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
@@ -100,7 +147,7 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
         </ol>
       </section>
 
-      {/* 6. Honest data */}
+      {/* 7. Honest data */}
       <section className="mt-24 grid gap-10 rounded-3xl border border-line bg-surface p-8 sm:p-12 lg:grid-cols-[1fr_1.2fr]">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-brass">Honest data</p>
@@ -108,6 +155,16 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
           <p className="mt-4 leading-relaxed text-ink-2">
             Finance apps lose trust the moment a number is guessed. Vaulta shows a value only when it has a real price for that day.
           </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-gecko/40 bg-gecko-soft px-3 py-1.5 text-sm font-semibold text-ink">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-gecko" />
+              Prices by CoinGecko
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-ink" />
+              Built on Solana
+            </span>
+          </div>
         </div>
         <ul className="space-y-5">
           {TRUST.map((t) => (
@@ -124,8 +181,29 @@ export function Landing({ form, error, onDemo }: { form: ReactNode; error: strin
         </ul>
       </section>
 
+      {/* 8. FAQ */}
+      <section id="faq" className="mt-24 scroll-mt-24 grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+        <div>
+          <SectionHeading eyebrow="FAQ" title="Questions, answered" />
+          <p className="mt-4 leading-relaxed text-ink-2">Short answers about safety, data and what Vaulta can and cannot tell you.</p>
+        </div>
+        <div className="divide-y divide-line border-y border-line">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group py-1">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line-strong text-ink-2 transition group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="pb-5 pr-10 text-sm leading-relaxed text-ink-2">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       {/* Final call to action */}
-      <section className="mt-6 flex flex-col items-start gap-6 rounded-3xl bg-ink p-8 sm:p-12 md:flex-row md:items-center md:justify-between">
+      <section className="mt-24 flex flex-col items-start gap-6 rounded-3xl bg-ink p-8 sm:p-12 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight text-paper sm:text-4xl">See where your money moved.</h2>
           <p className="mt-2 text-paper/70">It takes one click and no sign-up.</p>
@@ -333,6 +411,51 @@ const STEPS = [
   { title: "Paste an address", body: "Any public Solana wallet address works. Or open the demo wallet in one click." },
   { title: "Vaulta reads the chain", body: "Balances and transfers come from Helius. Prices, past and present, come from CoinGecko." },
   { title: "Read your statement", body: "See holdings, every transfer valued then and now, and a plain-English monthly summary." },
+];
+
+const PROBLEMS = [
+  {
+    question: "What did I actually do last week?",
+    title: "Explorers show raw data",
+    body: "Signatures, program IDs and lamports. Accurate, but you need to be a developer to read a simple transfer.",
+  },
+  {
+    question: "What was that worth at the time?",
+    title: "Past values get lost",
+    body: "Wallet apps show today's price. What a transfer was worth on the day it happened takes manual digging.",
+  },
+  {
+    question: "How much came in this month?",
+    title: "No simple overview",
+    body: "There's no quick answer to how much money came in, went out, or what you swapped over a month.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "Is Vaulta safe to use?",
+    a: "Yes. Vaulta is read-only. It never asks you to connect a wallet, sign a transaction or share a private key. It only needs a public address, which anyone can already look up on Solana.",
+  },
+  {
+    q: "Do I need to connect my wallet or sign up?",
+    a: "No. Paste any Solana address, or open the demo wallet. There are no accounts and no sign-up.",
+  },
+  {
+    q: "Where do the prices come from?",
+    a: "From CoinGecko: current prices for Solana tokens, daily price history for SOL, and daily pool price history for other tokens. Wallet balances and transfers come from Helius.",
+  },
+  {
+    q: "Why do some values say \u201cValue unavailable\u201d?",
+    a: "Vaulta only shows a value when it has a real price for that token on that day. Very new or rarely traded tokens, and transfers older than the available price history, have no price, so Vaulta says so instead of guessing or showing $0.",
+  },
+  {
+    q: "How does Vaulta know a transfer was a swap?",
+    a: "The data source doesn't label swaps, so Vaulta detects them: if exactly one token leaves the wallet and a different token arrives in the same transaction, it's shown as a swap.",
+  },
+  {
+    q: "Does Vaulta store my address?",
+    a: "Vaulta has no database and no accounts. The address you enter is used to fetch that wallet's data for your request. Recent prices are kept in memory for a short time to avoid repeat lookups.",
+  },
 ];
 
 const TRUST = [

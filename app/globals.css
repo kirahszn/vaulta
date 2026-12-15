@@ -31,6 +31,10 @@
   --color-plum: #6b4c8a;
   --color-plum-soft: #efe8f5;
 
+  /* Sponsor accent: only where CoinGecko is credited */
+  --color-gecko: #8dc63f;
+  --color-gecko-soft: #eef7e1;
+
   /* Meaning */
   --color-up: #1b7f4c; /* money in, gains */
   --color-down: #b42318; /* money out, losses */
@@ -40,6 +44,10 @@
 
 :root {
   color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
