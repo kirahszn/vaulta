@@ -45,6 +45,34 @@ export interface MonthSummary {
   tokens: TokenSummary[];
   priceNotes: PriceNote[];
   fetchedAt: string;
+  /** Network fees this wallet paid on the month's transactions. Missing when not looked up. */
+  fees?: MonthFees;
+}
+
+export interface MonthFees {
+  /** Total SOL this wallet paid in network fees, over the transactions whose fee could be read. */
+  sol: number;
+  /** Transactions where this wallet paid the fee. */
+  paidCount: number;
+  /** Transactions whose fee could be read / transactions in the month. Totals are partial when these differ. */
+  readCount: number;
+  totalCount: number;
+}
+
+/** Add up fees this wallet paid. Entries without a readable fee are counted as unread, never as 0. */
+export function summarizeFees(entries: ActivityEntry[]): MonthFees {
+  let sol = 0;
+  let paidCount = 0;
+  let readCount = 0;
+  for (const e of entries) {
+    if (!e.fee) continue;
+    readCount++;
+    if (e.fee.paidByWallet) {
+      sol += e.fee.sol;
+      paidCount++;
+    }
+  }
+  return { sol, paidCount, readCount, totalCount: entries.length };
 }
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;

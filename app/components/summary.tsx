@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { availableMonths, monthLabel, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
+import { availableMonths, monthLabel, type MonthFees, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
 import { ErrorCard, Notice, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; summary: MonthSummary };
@@ -122,6 +122,8 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         </div>
       </dl>
 
+      {s.fees && s.transactionCount > 0 && <FeesLine fees={s.fees} />}
+
       {notes.length > 0 && (
         <div className="mt-4 space-y-1 rounded-lg bg-caution-soft px-4 py-3">
           {notes.map((n) => (
@@ -150,10 +152,28 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
       )}
 
       <p className="mt-4 text-xs leading-relaxed text-ink-3">
-        Months are UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Network fees are not
-        included.
+        Months are UTC. USD values use each transfer&apos;s own day&apos;s closing price (today: latest price so far). Money in and out
+        don&apos;t include network fees; fees are shown separately, in SOL, read from each transaction.
       </p>
     </>
+  );
+}
+
+function FeesLine({ fees: f }: { fees: MonthFees }) {
+  if (f.readCount === 0) return <p className="mt-3 text-sm text-ink-3">Network fees: not available right now.</p>;
+  return (
+    <p className="mt-3 text-sm text-ink-2">
+      Network fees paid:{" "}
+      <span className="tabular font-medium text-ink">{f.paidCount === 0 ? "none" : `${formatAmount(f.sol)} SOL`}</span>
+      {f.paidCount > 0 && ` across ${f.paidCount} ${f.paidCount === 1 ? "transaction" : "transactions"}`}
+      {f.readCount < f.totalCount && (
+        <span className="text-ink-3">
+          {" "}
+          (read for {f.readCount} of {f.totalCount} transactions)
+        </span>
+      )}
+      .
+    </p>
   );
 }
 

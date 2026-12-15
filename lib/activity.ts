@@ -1,5 +1,6 @@
 import { InvalidAddressError, ProviderError, formatProviderErrorForLog } from "@/lib/errors";
 import {
+  applyDetails,
   applySymbols,
   groupTransfers,
   needsSymbol,
@@ -12,6 +13,7 @@ import { priceMintFor } from "@/lib/mints";
 import { isValidSolanaAddress, parsePrice } from "@/lib/portfolio";
 import { fetchDailyCloses, fetchTokenPrices, fetchTokenSymbols } from "@/lib/providers/coingecko";
 import { fetchTransfers } from "@/lib/providers/helius";
+import { fetchTxDetails } from "@/lib/providers/solana-rpc";
 
 export * from "@/lib/activity-shared";
 
@@ -97,7 +99,13 @@ export async function getActivity(address: string, cursor?: string | null): Prom
   if (!isValidSolanaAddress(address)) throw new InvalidAddressError();
 
   const page = await fetchTransfers(address, cursor);
-  const { entries, priceNotes } = await enrichEntries(groupTransfers(page.rows), { current: true, tag: "activity" });
+  const grouped = groupTransfers(page.rows);
+  // Prices and per-transaction details (fee, apps) are independent: load both at once.
+  const [{ entries: valued, priceNotes }, details] = await Promise.all([
+    enrichEntries(grouped, { current: true, tag: "activity" }),
+    fetchTxDetails(grouped.map((e) => e.signature), "activity"),
+  ]);
+  const entries = applyDetails(valued, details, address);
 
   return {
     address,

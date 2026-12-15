@@ -73,6 +73,6 @@ npm test        # unit tests (Vitest)
 
 - **History:** Monthly covers the current month and the 6 before it. CoinGecko's daily token data only reaches back about 6 months, so older transfers may show "Value unavailable".
 - **Swap detection is a simple rule:** only a transaction where exactly one token leaves and a different one arrives is labelled a swap. Anything more complex shows as "Sent and received". No profit or loss is calculated.
-- **Network fees aren't counted** in any total.
+- **Network fees** come from each transaction itself (Solana RPC `getTransaction` via Helius) and are shown in SOL, never mixed into money in/out. If a lookup fails the fee shows "Not available". Monthly reads fees for up to 60 transactions per month and says so when it couldn't read them all.
 - **Very busy wallets:** a summary loads up to 200 recent transactions. If the month reaches further back than that, the summary says it's incomplete.
 - **Tokens without a liquid pool** on CoinGecko have no price.

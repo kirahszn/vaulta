@@ -270,15 +270,34 @@ function EntryDetails({ entry }: { entry: ActivityEntry }) {
         {entry.moves.map((m, i) => (
           <MoveDetail key={i} move={m} />
         ))}
+        <dt className="text-ink-3">Network fee</dt>
+        <dd className="text-ink-2">
+          {entry.fee ? (
+            <>
+              <span className="tabular text-ink">{formatAmount(entry.fee.sol)} SOL</span>{" "}
+              {entry.fee.paidByWallet ? "· paid by this wallet" : "· paid by the other side, not this wallet"}
+            </>
+          ) : (
+            "Not available"
+          )}
+        </dd>
       </dl>
-      <a
-        href={`https://solscan.io/tx/${encodeURIComponent(entry.signature)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 inline-block text-ink-2 underline decoration-line-strong underline-offset-4 transition hover:text-ink hover:decoration-ink"
-      >
-        View on Solscan ↗
-      </a>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+        {[
+          ["Solana Explorer", `https://explorer.solana.com/tx/${encodeURIComponent(entry.signature)}`],
+          ["Solscan", `https://solscan.io/tx/${encodeURIComponent(entry.signature)}`],
+        ].map(([label, href]) => (
+          <a
+            key={label}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-ink-2 underline decoration-line-strong underline-offset-4 transition hover:text-ink hover:decoration-ink"
+          >
+            View on {label} ↗
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

@@ -407,7 +407,7 @@ const FEATURES: { title: string; body: string; tone: string; icon: ReactNode }[]
   },
   {
     title: "Monthly summary",
-    body: "One sentence per month, for this month and the six before it: what came in, what went out, and across how many transactions. Network fees aren't included.",
+    body: "One sentence per month, for this month and the six before it: what came in, what went out, and across how many transactions. Network fees you paid are shown separately, in SOL.",
     tone: "bg-plum-soft text-plum",
     icon: <CalendarIcon />,
   },

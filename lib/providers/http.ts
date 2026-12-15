@@ -16,6 +16,8 @@ export interface FetchJsonOptions {
   /** Total attempts (1 = no retry). Only timeouts, network errors and 5xx are retried. */
   attempts: number;
   retryDelayMs?: number;
+  /** Optional JSON body; when set the request is a POST. */
+  body?: unknown;
 }
 
 const BODY_SNIPPET_CHARS = 300;
@@ -35,7 +37,13 @@ export async function fetchJson<T>(provider: ProviderName, url: string, opts: Fe
     let res: Response;
     try {
       res = await fetch(url, {
-        headers: { accept: "application/json", ...opts.headers },
+        method: opts.body === undefined ? "GET" : "POST",
+        headers: {
+          accept: "application/json",
+          ...(opts.body === undefined ? {} : { "content-type": "application/json" }),
+          ...opts.headers,
+        },
+        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         cache: "no-store",
         signal: AbortSignal.timeout(opts.timeoutMs),
       });

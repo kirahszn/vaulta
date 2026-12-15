@@ -2,6 +2,7 @@
 import type { ProviderErrorCode } from "@/lib/errors";
 import { utcDay } from "@/lib/history";
 import { classifyMint, priceMintFor, type TokenKind } from "@/lib/mints";
+import { appsFromPrograms } from "@/lib/programs";
 import type { HeliusTransfer } from "@/lib/providers/helius";
 
 export type MoveDirection = "in" | "out" | "unknown";
@@ -29,6 +30,41 @@ export interface ActivityEntry {
   /** UTC day of the transaction, YYYY-MM-DD */
   day: string;
   moves: ActivityMove[];
+  /** Network fee from the transaction itself. Missing/null when it couldn't be read. */
+  fee?: EntryFee | null;
+  /** Apps recognised from the transaction's program IDs (e.g. "Jupiter"). Missing when not looked up. */
+  apps?: string[];
+  /** True when the transaction also used programs Vaulta doesn't recognise. */
+  unrecognisedPrograms?: boolean;
+}
+
+export interface EntryFee {
+  /** Fee in SOL (lamports / 1e9). */
+  sol: number;
+  /** True when this wallet signed and paid the fee; false when someone else paid it. */
+  paidByWallet: boolean;
+}
+
+/** The parts of a transaction lookup that entries use (see lib/providers/solana-rpc.ts). */
+export interface EntryDetails {
+  feeLamports: number;
+  feePayer: string | null;
+  programIds: string[];
+}
+
+/** Attach fee and app info. Entries without details are left without them (shown as nothing, never guessed). */
+export function applyDetails(entries: ActivityEntry[], details: Record<string, EntryDetails | null>, address: string): ActivityEntry[] {
+  return entries.map((e) => {
+    const d = details[e.signature];
+    if (!d) return e;
+    const { apps, unrecognised } = appsFromPrograms(d.programIds);
+    return {
+      ...e,
+      fee: { sol: d.feeLamports / 1e9, paidByWallet: d.feePayer === address },
+      apps,
+      unrecognisedPrograms: unrecognised,
+    };
+  });
 }
 
 export interface PriceNote {
@@ -131,6 +167,7 @@ export function mergeEntries(existing: ActivityEntry[], incoming: ActivityEntry[
       out.push({ ...e, moves: [...e.moves] });
       continue;
     }
+    if (!out[i].fee && e.fee) out[i] = { ...out[i], fee: e.fee, apps: e.apps, unrecognisedPrograms: e.unrecognisedPrograms };
     const seen = new Set(out[i].moves.map(moveKey));
     for (const m of e.moves) if (!seen.has(moveKey(m))) out[i].moves.push(m);
   }

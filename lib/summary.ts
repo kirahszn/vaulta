@@ -1,13 +1,16 @@
 import { InvalidAddressError } from "@/lib/errors";
-import { enrichEntries, groupTransfers, mergeEntries, type ActivityEntry, type PriceNote } from "@/lib/activity";
+import { applyDetails, enrichEntries, groupTransfers, mergeEntries, type ActivityEntry, type PriceNote } from "@/lib/activity";
 import { isValidSolanaAddress } from "@/lib/portfolio";
 import { fetchTransfers } from "@/lib/providers/helius";
-import { monthRange, summarizeMonth, type MonthSummary } from "@/lib/summary-shared";
+import { fetchTxDetails } from "@/lib/providers/solana-rpc";
+import { monthRange, summarizeFees, summarizeMonth, type MonthSummary } from "@/lib/summary-shared";
 
 export * from "@/lib/summary-shared";
 
 /** Transfer pages (20 transactions each) loaded at most per summary. */
 export const MAX_SUMMARY_PAGES = 10;
+/** Transactions per month whose fee and apps are looked up (one RPC call each). */
+export const MAX_DETAIL_LOOKUPS = 60;
 
 /**
  * Load transfers newest-first until we pass the start of the month (or run out),
@@ -33,8 +36,12 @@ export async function getMonthSummary(address: string, month: string): Promise<M
   }
 
   const inMonth = all.filter((e) => e.timestamp >= startSec && e.timestamp < endSec);
-  const { entries, priceNotes } = await enrichEntries(inMonth, { current: false, tag: "summary" });
+  const [{ entries: valued, priceNotes }, details] = await Promise.all([
+    enrichEntries(inMonth, { current: false, tag: "summary" }),
+    fetchTxDetails(inMonth.slice(0, MAX_DETAIL_LOOKUPS).map((e) => e.signature), "summary"),
+  ]);
+  const entries = applyDetails(valued, details, address);
   const notes = [priceNotes.historical, priceNotes.current].filter((n): n is PriceNote => n !== null);
 
-  return summarizeMonth(entries, { address, month, complete, priceNotes: notes });
+  return { ...summarizeMonth(entries, { address, month, complete, priceNotes: notes }), fees: summarizeFees(entries) };
 }
