@@ -51,3 +51,26 @@ describe("applyDetails + summarizeFees", () => {
     expect(summarizeFees(out)).toEqual({ sol: 0.000005, paidCount: 1, readCount: 2, totalCount: 3 });
   });
 });
+
+import { monthInsights } from "@/lib/summary-shared";
+import type { ActivityMove } from "@/lib/activity-shared";
+
+const move = (direction: "in" | "out", mint: string, symbol: string): ActivityMove => ({
+  direction, mint, kind: "token", symbol, amount: 1, counterparty: null, counterpartyShort: null, valueThenUsd: null, valueNowUsd: null,
+});
+
+describe("monthInsights", () => {
+  it("counts kinds, top assets and apps from evidence only", () => {
+    const x = monthInsights([
+      { ...entry("s"), moves: [move("out", "A", "SOL"), move("in", "B", "USDC")], apps: ["Jupiter"], unrecognisedPrograms: false },
+      { ...entry("r"), moves: [move("in", "A", "SOL")], apps: [], unrecognisedPrograms: false },
+      { ...entry("u"), moves: [move("out", "A", "SOL")], apps: [], unrecognisedPrograms: true },
+      { ...entry("n"), moves: [move("out", "C", "BONK")] },
+    ]);
+    expect(x.kinds).toEqual({ received: 1, sent: 2, swap: 1, mixed: 0, unknown: 0 });
+    expect(x.topAssets).toEqual([{ symbol: "SOL", count: 3 }, { symbol: "BONK", count: 1 }, { symbol: "USDC", count: 1 }]);
+    expect(x.apps).toEqual([{ name: "Jupiter", count: 1 }]);
+    expect(x.appsReadCount).toBe(3);
+    expect(x.unrecognisedCount).toBe(1);
+  });
+});

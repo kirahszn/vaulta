@@ -3,7 +3,7 @@ import { applyDetails, enrichEntries, groupTransfers, mergeEntries, type Activit
 import { isValidSolanaAddress } from "@/lib/portfolio";
 import { fetchTransfers } from "@/lib/providers/helius";
 import { fetchTxDetails } from "@/lib/providers/solana-rpc";
-import { monthRange, summarizeFees, summarizeMonth, type MonthSummary } from "@/lib/summary-shared";
+import { monthInsights, monthRange, summarizeFees, summarizeMonth, type MonthSummary } from "@/lib/summary-shared";
 
 export * from "@/lib/summary-shared";
 
@@ -43,5 +43,5 @@ export async function getMonthSummary(address: string, month: string): Promise<M
   const entries = applyDetails(valued, details, address);
   const notes = [priceNotes.historical, priceNotes.current].filter((n): n is PriceNote => n !== null);
 
-  return { ...summarizeMonth(entries, { address, month, complete, priceNotes: notes }), fees: summarizeFees(entries) };
+  return { ...summarizeMonth(entries, { address, month, complete, priceNotes: notes }), fees: summarizeFees(entries), insights: monthInsights(entries) };
 }

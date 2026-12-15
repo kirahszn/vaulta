@@ -8,9 +8,9 @@ See what a Solana wallet holds, what moved, and what it was worth then vs now.
 
 Connect Phantom or Solflare, or paste any Solana wallet address. It's read-only: connecting only shares your public address, and Vaulta never asks you to sign anything.
 
-- **Activity:** every incoming and outgoing transfer, grouped by day and written in plain English ("Received SOL", "Sent USDC", "Swapped SOL for USDC"). Each amount shows its USD value **on the day it happened** next to its value **today**, with the percent change. Tap a transaction for the exact time, addresses and a Solscan link.
+- **Activity:** every incoming and outgoing transfer, grouped by day and written in plain English ("Received SOL", "Sent USDC", "Swapped SOL for USDC"). Each amount shows its USD value **on the day it happened** next to its value **today**, with the percent change. Transactions that used a known app (Jupiter, Raydium, Orca, Meteora, Pump.fun and others) get a label read from their program IDs; others are marked "Unknown app". Tap a transaction for the exact time, addresses, the network fee and who paid it, and links to Solana Explorer and Solscan.
 - **Holdings:** current SOL and token balances with price and USD value, the wallet total, and a bar showing how the value is split.
-- **Monthly:** pick a month and get one plain-English line, such as "In June you received $0.78 and sent $1.49 across 3 transactions." Below it are money in, money out, and a per-token table of what was received, sent, and the net change.
+- **Monthly:** pick a month and get one plain-English line, such as "In June you received $0.78 and sent $1.49 across 3 transactions." Below it are money in, money out, network fees this wallet paid, light insights (transaction types, most used assets, apps used), and a per-token table of what was received, sent, and the net change.
 
 On a computer all three sit on one screen, with Activity as the main column. On a phone they are tabs, Activity first.
 

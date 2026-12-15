@@ -1,5 +1,6 @@
 // Client-safe: no server-only imports. Shared by lib/summary.ts and the Summary UI.
 import type { ActivityEntry, ActivityMove, PriceNote } from "@/lib/activity-shared";
+import { entryKind, type EntryKind } from "@/lib/activity-view";
 import { formatUsd } from "@/lib/format";
 import type { TokenKind } from "@/lib/mints";
 
@@ -47,6 +48,51 @@ export interface MonthSummary {
   fetchedAt: string;
   /** Network fees this wallet paid on the month's transactions. Missing when not looked up. */
   fees?: MonthFees;
+  insights?: MonthInsights;
+}
+
+export interface MonthInsights {
+  /** How many transactions of each kind (same rules as the Activity list). */
+  kinds: Record<EntryKind, number>;
+  /** Assets that appear in the most transactions, most first (max 3). */
+  topAssets: { symbol: string; count: number }[];
+  /** Apps recognised from program IDs, most used first. */
+  apps: { name: string; count: number }[];
+  /** Transactions whose programs could be read; app counts only cover these. */
+  appsReadCount: number;
+  /** Read transactions that used a program Vaulta doesn't recognise. */
+  unrecognisedCount: number;
+}
+
+/** Light, evidence-only insights for a month's (already filtered) entries. */
+export function monthInsights(entries: ActivityEntry[]): MonthInsights {
+  const kinds: Record<EntryKind, number> = { received: 0, sent: 0, swap: 0, mixed: 0, unknown: 0 };
+  const assets = new Map<string, { symbol: string; count: number }>();
+  const apps = new Map<string, number>();
+  let appsReadCount = 0;
+  let unrecognisedCount = 0;
+  for (const e of entries) {
+    kinds[entryKind(e)]++;
+    for (const key of new Set(e.moves.filter((m) => m.mint).map((m) => m.mint as string))) {
+      const symbol = e.moves.find((m) => m.mint === key)!.symbol;
+      const a = assets.get(key) ?? { symbol, count: 0 };
+      a.count++;
+      assets.set(key, a);
+    }
+    if (e.apps) {
+      appsReadCount++;
+      for (const name of e.apps) apps.set(name, (apps.get(name) ?? 0) + 1);
+      if (e.apps.length === 0 && e.unrecognisedPrograms) unrecognisedCount++;
+    }
+  }
+  const byCount = <T extends { count: number }>(a: T, b: T) => b.count - a.count;
+  return {
+    kinds,
+    topAssets: [...assets.values()].sort((a, b) => byCount(a, b) || a.symbol.localeCompare(b.symbol)).slice(0, 3),
+    apps: [...apps.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => byCount(a, b) || a.name.localeCompare(b.name)),
+    appsReadCount,
+    unrecognisedCount,
+  };
 }
 
 export interface MonthFees {

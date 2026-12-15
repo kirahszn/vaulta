@@ -150,7 +150,7 @@ export function ActivityPanel({ address }: { address: string }) {
       <p className="mt-6 text-xs leading-relaxed text-ink-3">
         Times are UTC. Values read &ldquo;worth then → worth now&rdquo;: then uses the closing price of the transfer&apos;s day (today: the
         latest price), now uses today&apos;s price. Prices from CoinGecko. Swaps are detected when one token leaves and a different one arrives in the same
-        transaction.
+        transaction. App labels (like Jupiter) come from the program IDs each transaction called; anything else is marked unknown.
       </p>
     </div>
   );
@@ -180,7 +180,10 @@ function EntryRow({ entry }: { entry: ActivityEntry }) {
             {icon.glyph}
           </span>
           <div className="min-w-[5.5rem] flex-1">
-            <p className="truncate text-[15px] font-medium text-ink">{entryTitle(entry, kind)}</p>
+            <p className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-[15px] font-medium text-ink">{entryTitle(entry, kind)}</span>
+              <AppChip entry={entry} />
+            </p>
             <p className="truncate text-xs text-ink-3">
               {counterparties.length > 0 && (
                 <>
@@ -254,6 +257,31 @@ function Change({ pct }: { pct: number }) {
   );
 }
 
+/** "Jupiter" when the transaction called a known app's program; "Unknown app" when it called one we don't recognise. */
+function AppChip({ entry }: { entry: ActivityEntry }) {
+  if (!entry.apps) return null;
+  if (entry.apps.length > 0)
+    return (
+      <span className="shrink-0 rounded-full bg-brass-soft px-2 py-0.5 text-[11px] font-medium text-brass" title={`Interacted with ${entry.apps.join(", ")}`}>
+        {entry.apps.join(" · ")}
+      </span>
+    );
+  if (entry.unrecognisedPrograms)
+    return (
+      <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-3" title="Used a program Vaulta doesn't recognise">
+        Unknown app
+      </span>
+    );
+  return null;
+}
+
+function appText(entry: ActivityEntry): string {
+  if (!entry.apps) return "Not available";
+  if (entry.apps.length > 0) return `Interacted with ${entry.apps.join(", ")}${entry.unrecognisedPrograms ? ", plus programs Vaulta doesn't recognise" : ""}`;
+  if (entry.unrecognisedPrograms) return "Unknown: used a program Vaulta doesn't recognise";
+  return "None: a plain wallet transfer";
+}
+
 function EntryDetails({ entry }: { entry: ActivityEntry }) {
   return (
     <div className="mb-3 ml-11 rounded-lg bg-sunken/60 p-4 text-sm sm:mr-2">
@@ -270,6 +298,8 @@ function EntryDetails({ entry }: { entry: ActivityEntry }) {
         {entry.moves.map((m, i) => (
           <MoveDetail key={i} move={m} />
         ))}
+        <dt className="text-ink-3">App</dt>
+        <dd className="text-ink-2">{appText(entry)}</dd>
         <dt className="text-ink-3">Network fee</dt>
         <dd className="text-ink-2">
           {entry.fee ? (

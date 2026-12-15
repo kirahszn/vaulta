@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { availableMonths, monthLabel, type MonthFees, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
+import { availableMonths, monthLabel, type MonthFees, type MonthInsights, type MonthSummary, type TokenSummary } from "@/lib/summary-shared";
 import { ErrorCard, Notice, fetchApi, isRetryable, formatAmount, formatUsd, type ApiError } from "./ui";
 
 type State = { status: "loading" } | { status: "error"; error: ApiError } | { status: "done"; summary: MonthSummary };
@@ -123,6 +123,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
       </dl>
 
       {s.fees && s.transactionCount > 0 && <FeesLine fees={s.fees} />}
+      {s.insights && s.transactionCount > 0 && <Insights insights={s.insights} />}
 
       {notes.length > 0 && (
         <div className="mt-4 space-y-1 rounded-lg bg-caution-soft px-4 py-3">
@@ -156,6 +157,45 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
         don&apos;t include network fees; fees are shown separately, in SOL, read from each transaction.
       </p>
     </>
+  );
+}
+
+const KIND_LABELS: [keyof MonthInsights["kinds"], string, string][] = [
+  ["received", "received", "received"],
+  ["sent", "sent", "sent"],
+  ["swap", "swap", "swaps"],
+  ["mixed", "sent and received", "sent and received"],
+  ["unknown", "unknown", "unknown"],
+];
+
+function Insights({ insights: x }: { insights: MonthInsights }) {
+  const kinds = KIND_LABELS.filter(([k]) => x.kinds[k] > 0).map(([k, one, many]) => `${x.kinds[k]} ${x.kinds[k] === 1 ? one : many}`);
+  return (
+    <dl className="mt-5 space-y-3 text-sm">
+      <div>
+        <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Transaction types</dt>
+        <dd className="mt-1 text-ink">{kinds.join(" · ")}</dd>
+      </div>
+      {x.topAssets.length > 0 && (
+        <div>
+          <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Most used assets</dt>
+          <dd className="mt-1 text-ink">
+            {x.topAssets.map((a) => `${a.symbol} (${a.count} ${a.count === 1 ? "tx" : "txs"})`).join(" · ")}
+          </dd>
+        </div>
+      )}
+      {x.appsReadCount > 0 && (
+        <div>
+          <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Apps used</dt>
+          <dd className="mt-1 text-ink">
+            {x.apps.length === 0
+              ? "None recognised"
+              : x.apps.map((a) => `${a.name} (${a.count} ${a.count === 1 ? "tx" : "txs"})`).join(" · ")}
+            {x.unrecognisedCount > 0 && <span className="text-ink-3"> · {x.unrecognisedCount} with an unknown app</span>}
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
