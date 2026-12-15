@@ -277,7 +277,7 @@ function ProductVisual() {
         <div className="rounded-2xl bg-surface p-5 shadow-[0_24px_60px_-28px_rgba(22,23,26,0.35)] sm:p-7">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs text-ink-3">7xKq…92Fd</span>
-            <span className="rounded-full bg-sunken px-2.5 py-1 text-[11px] font-medium text-ink-2">Statement</span>
+            <span className="rounded-full bg-sunken px-2.5 py-1 text-[11px] font-medium text-ink-2">Sample data</span>
           </div>
           <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink-3">Total value</p>
           <p className="tabular mt-1 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
@@ -311,7 +311,7 @@ function ProductVisual() {
         {/* Side cards */}
         <div className="flex flex-col gap-5">
           <div className="rounded-2xl bg-surface p-5 shadow-[0_24px_60px_-28px_rgba(22,23,26,0.35)] sm:p-6">
-            <p className="text-xs font-medium uppercase tracking-wider text-ink-3">November</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-ink-3">November · sample</p>
             <p className="mt-2 text-lg font-semibold leading-snug text-ink">
               In November you received <span className="text-up">$612.40</span> and sent $388.10 across 14 transactions.
             </p>
@@ -330,7 +330,7 @@ function ProductVisual() {
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brass-bright text-sm font-bold text-ink">⇄</span>
               <div>
-                <p className="text-sm font-semibold">Swap detected</p>
+                <p className="text-sm font-semibold">Swap detected <span className="ml-1 rounded-full bg-paper/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-paper/70">Sample</span></p>
                 <p className="text-xs text-paper/60">1.75 SOL left, 250 USDC arrived</p>
               </div>
             </div>
@@ -340,7 +340,7 @@ function ProductVisual() {
           </div>
         </div>
       </div>
-      <figcaption className="relative mt-5 text-center text-xs text-ink-3">Illustration with sample numbers. Your statement uses live data.</figcaption>
+      <figcaption className="relative mt-5 text-center text-sm font-medium text-ink-2">Illustration with made-up sample numbers. Your own statement uses live data.</figcaption>
     </figure>
   );
 }
