@@ -6,7 +6,6 @@
  */
 @theme inline {
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Surfaces */
@@ -24,6 +23,13 @@
   /* Brand: used sparingly (logo, selected states, focus) */
   --color-brass: #a07a2e;
   --color-brass-soft: #f3ead6;
+  --color-brass-bright: #c9a24d; /* logo dial, buttons on dark */
+
+  /* Soft tints for feature icons */
+  --color-sky: #2f5d9a;
+  --color-sky-soft: #e5edf7;
+  --color-plum: #6b4c8a;
+  --color-plum-soft: #efe8f5;
 
   /* Meaning */
   --color-up: #1b7f4c; /* money in, gains */

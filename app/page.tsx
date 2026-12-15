@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ActivityPanel } from "./components/activity";
 import { HoldingsPanel, usePortfolio, type PortfolioState } from "./components/holdings";
+import { Landing } from "./components/landing";
 import { SummaryPanel } from "./components/summary";
 import { CopyButton, ErrorCard, Logo, shorten, usd } from "./components/ui";
 
@@ -47,24 +48,35 @@ export default function Home() {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
           <button type="button" onClick={reset} className="shrink-0 rounded-md" aria-label="Vaulta home">
             <Logo />
           </button>
-          {query && (
-            <AddressForm
-              compact
-              input={input}
-              onInput={setInput}
-              onSubmit={onSubmit}
-            />
+          {query ? (
+            <AddressForm compact input={input} onInput={setInput} onSubmit={onSubmit} />
+          ) : (
+            <nav aria-label="Main" className="flex items-center gap-6 text-sm font-medium text-ink-2">
+              <a href="#features" className="hidden transition hover:text-ink sm:inline">
+                Features
+              </a>
+              <a href="#how" className="hidden transition hover:text-ink sm:inline">
+                How it works
+              </a>
+              <button
+                type="button"
+                onClick={tryDemo}
+                className="rounded-full border border-line-strong bg-surface px-4 py-2 font-semibold text-ink transition hover:border-ink"
+              >
+                Try the demo
+              </button>
+            </nav>
           )}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-20 sm:px-6">
+      <main className={`mx-auto w-full flex-1 px-4 pb-20 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
         {!query ? (
-          <Landing input={input} onInput={setInput} onSubmit={onSubmit} onDemo={tryDemo} error={inputError} />
+          <Landing form={<AddressForm input={input} onInput={setInput} onSubmit={onSubmit} />} onDemo={tryDemo} error={inputError} />
         ) : (
           <>
             {inputError && (
@@ -78,7 +90,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:justify-between sm:px-6">
+        <div className={`mx-auto flex w-full flex-col gap-1 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:justify-between sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
           <p>Read-only. Vaulta never asks you to connect or sign anything.</p>
           <p>Prices by CoinGecko · Wallet data by Helius</p>
         </div>
@@ -114,73 +126,18 @@ function AddressForm({
         autoCapitalize="off"
         spellCheck={false}
         className={`min-w-0 flex-1 rounded-lg border border-line bg-surface font-mono text-ink outline-none transition placeholder:font-sans placeholder:text-ink-3 focus:border-brass ${
-          compact ? "px-3 py-1.5 text-xs" : "px-4 py-3 text-sm"
+          compact ? "px-3 py-1.5 text-xs" : "rounded-xl px-4 py-4 text-sm"
         }`}
       />
       <button
         type="submit"
         className={`shrink-0 rounded-lg bg-ink font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98] ${
-          compact ? "px-3 py-1.5 text-xs" : "px-5 py-3 text-sm"
+          compact ? "px-3 py-1.5 text-xs" : "rounded-xl px-6 py-4 text-base font-semibold"
         }`}
       >
         {compact ? "View" : "View wallet"}
       </button>
     </form>
-  );
-}
-
-const FEATURES = [
-  { title: "Holdings", body: "Current SOL and token balances, priced by CoinGecko." },
-  { title: "Activity", body: "Every transfer, valued on the day it happened and today." },
-  { title: "Monthly", body: "A plain-English summary of what came in and went out." },
-];
-
-function Landing({
-  input,
-  onInput,
-  onSubmit,
-  onDemo,
-  error,
-}: {
-  input: string;
-  onInput: (v: string) => void;
-  onSubmit: (e: FormEvent) => void;
-  onDemo: () => void;
-  error: string | null;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl pt-16 sm:pt-24">
-      <p className="text-sm font-medium text-brass">Solana wallet statement</p>
-      <h1 className="mt-3 font-serif text-4xl leading-[1.1] text-ink sm:text-5xl">See where your money moved.</h1>
-      <p className="mt-4 max-w-xl text-ink-2">
-        Paste any Solana address. Vaulta lists what it holds, values each transfer then and now, and sums up every month in plain
-        English.
-      </p>
-
-      <div className="mt-8">
-        <AddressForm input={input} onInput={onInput} onSubmit={onSubmit} />
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-down">
-            {error}
-          </p>
-        )}
-        <p className="mt-3 text-sm text-ink-3">
-          No address handy?{" "}
-          <button type="button" onClick={onDemo} className="font-medium text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink">
-            Try a demo wallet
-          </button>
-        </p>
-      </div>
-
-      <dl className="mt-16 grid gap-6 border-t border-line pt-8 sm:grid-cols-3">
-        {FEATURES.map((f) => (
-          <div key={f.title}>
-            <dt className="text-sm font-medium text-ink">{f.title}</dt>
-            <dd className="mt-1 text-sm text-ink-2">{f.body}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -282,7 +239,7 @@ function WalletView({ address, onReset }: { address: string; onReset: () => void
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-3 hidden text-sm font-semibold text-ink lg:block">{children}</h2>;
+  return <h2 className="mb-3 hidden text-lg font-bold tracking-tight text-ink lg:block">{children}</h2>;
 }
 
 function Money({ value }: { value: number }) {
@@ -319,10 +276,10 @@ function WalletHeader({ address, portfolio }: { address: string; portfolio: Port
           </a>
         </div>
         <p className="mt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Total value</p>
-        {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-12 w-44 animate-pulse rounded bg-sunken" />}
+        {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-14 w-48 animate-pulse rounded bg-sunken" />}
         {portfolio.status === "error" && <p className="mt-2 text-sm text-ink-2">Unavailable right now. See Holdings below.</p>}
         {portfolio.status === "done" && (
-          <p className="tabular mt-1 font-serif text-5xl leading-none text-ink sm:text-6xl">
+          <p className="tabular mt-1 text-5xl font-bold leading-none tracking-tight text-ink sm:text-6xl">
             <Money value={portfolio.data.totalUsd} />
           </p>
         )}

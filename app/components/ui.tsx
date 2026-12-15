@@ -43,12 +43,12 @@ export async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<{ 
 export function Logo() {
   return (
     <span className="flex items-center gap-2">
-      <svg viewBox="0 0 32 32" aria-hidden="true" className="h-7 w-7">
+      <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8">
         <rect width="32" height="32" rx="8" className="fill-ink" />
         <circle cx="16" cy="16" r="8" fill="none" stroke="#C9A24D" strokeWidth="2.5" />
         <circle cx="16" cy="16" r="2.5" fill="#C9A24D" />
       </svg>
-      <span className="text-[15px] font-semibold tracking-tight text-ink">Vaulta</span>
+      <span className="text-lg font-bold tracking-tight text-ink">Vaulta</span>
     </span>
   );
 }

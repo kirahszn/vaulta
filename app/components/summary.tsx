@@ -101,7 +101,7 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
 
   return (
     <>
-      <p className="font-serif text-2xl leading-snug text-ink">{s.sentence}</p>
+      <p className="text-xl font-semibold leading-snug tracking-tight text-ink">{s.sentence}</p>
 
       <dl className="tabular mt-5 grid grid-cols-3 gap-4 border-y border-line py-4">
         <div>
