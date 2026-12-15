@@ -60,7 +60,7 @@ export function HoldingsPanel({ state, onRetry }: { state: PortfolioState; onRet
       </ul>
       {unpriced.length > 0 && (
         <>
-          <h3 className="mb-1 mt-5 text-xs font-medium uppercase tracking-wider text-ink-3">No price available</h3>
+          <h3 className="label mb-1 mt-5">No price available</h3>
           <ul className="divide-y divide-line border-y border-line">
             {unpriced.map((t) => (
               <TokenRow key={t.mint} token={t} />
@@ -78,7 +78,7 @@ const SLICE_COLORS = ["bg-ink", "bg-brass", "bg-ink-3", "bg-line-strong"];
 function AllocationBar({ slices }: { slices: Slice[] }) {
   return (
     <figure className="mb-4">
-      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" role="img" aria-label={slices.map((s) => `${s.label} ${s.pct.toFixed(0)}%`).join(", ")}>
+      <div className="flex h-1.5 w-full gap-px overflow-hidden" role="img" aria-label={slices.map((s) => `${s.label} ${s.pct.toFixed(0)}%`).join(", ")}>
         {slices.map((s, i) => (
           <div key={s.label} className={SLICE_COLORS[i % SLICE_COLORS.length]} style={{ width: `${s.pct}%` }} />
         ))}
@@ -86,7 +86,7 @@ function AllocationBar({ slices }: { slices: Slice[] }) {
       <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
         {slices.map((s, i) => (
           <span key={s.label} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SLICE_COLORS[i % SLICE_COLORS.length]}`} />
+            <span aria-hidden="true" className={`h-2 w-2 ${SLICE_COLORS[i % SLICE_COLORS.length]}`} />
             {s.label} <span className="tabular text-ink-3">{s.pct < 1 ? "<1" : s.pct.toFixed(0)}%</span>
           </span>
         ))}
@@ -103,11 +103,11 @@ function TokenRow({ token: t }: { token: PortfolioToken }) {
         <p className="truncate text-[15px] font-medium text-ink" title={t.name ?? t.mint}>
           {t.symbol}
         </p>
-        <p className="tabular truncate text-xs text-ink-3">{formatAmount(t.amount)}</p>
+        <p className="tabular truncate font-mono text-[11px] text-ink-3">{formatAmount(t.amount)}</p>
       </div>
       <div className="tabular shrink-0 text-right">
-        <p className="text-[15px] font-medium text-ink">{t.valueUsd === null ? "—" : formatUsd(t.valueUsd)}</p>
-        <p className="text-xs text-ink-3">{t.priceUsd === null ? "No price" : `@ ${formatPrice(t.priceUsd)}`}</p>
+        <p className="font-mono text-[13px] text-ink">{t.valueUsd === null ? "—" : formatUsd(t.valueUsd)}</p>
+        <p className="font-mono text-[11px] text-ink-3">{t.priceUsd === null ? "No price" : `@ ${formatPrice(t.priceUsd)}`}</p>
       </div>
     </li>
   );
@@ -117,7 +117,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
   const [failed, setFailed] = useState(false);
   if (!token.logoUrl || failed) {
     return (
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2 ring-1 ring-line">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-sunken font-mono text-[10px] font-medium text-ink-2 ring-1 ring-line">
         {token.symbol.slice(0, 2).toUpperCase()}
       </div>
     );
@@ -133,7 +133,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-8 w-8 shrink-0 rounded-full bg-sunken object-cover ring-1 ring-line"
+      className="h-8 w-8 shrink-0 bg-sunken object-cover ring-1 ring-line"
     />
   );
 }

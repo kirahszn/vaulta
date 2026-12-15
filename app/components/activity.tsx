@@ -117,7 +117,7 @@ export function ActivityPanel({ address }: { address: string }) {
       <div className="space-y-6">
         {groupByDay(state.entries).map((g) => (
           <section key={g.day + g.entries[0].signature} aria-label={g.day === "unknown" ? "Unknown date" : dayLabel(g.day, today)}>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wider text-ink-3">
+            <h3 className="label mb-1">
               {g.day === "unknown" ? "Unknown date" : dayLabel(g.day, today)}
             </h3>
             <ul className="divide-y divide-line border-y border-line">
@@ -157,11 +157,11 @@ export function ActivityPanel({ address }: { address: string }) {
 }
 
 const ICONS: Record<EntryKind, { glyph: string; className: string; label: string }> = {
-  received: { glyph: "↓", className: "bg-up/10 text-up", label: "Received" },
-  sent: { glyph: "↑", className: "bg-sunken text-ink-2", label: "Sent" },
-  swap: { glyph: "⇄", className: "bg-brass-soft text-brass", label: "Swap" },
-  mixed: { glyph: "↕", className: "bg-sunken text-ink-2", label: "Sent and received" },
-  unknown: { glyph: "?", className: "bg-caution-soft text-caution", label: "Unknown" },
+  received: { glyph: "↓", className: "text-up", label: "Received" },
+  sent: { glyph: "↑", className: "text-ink-3", label: "Sent" },
+  swap: { glyph: "⇄", className: "text-brass", label: "Swap" },
+  mixed: { glyph: "↕", className: "text-ink-3", label: "Sent and received" },
+  unknown: { glyph: "?", className: "text-caution", label: "Unknown" },
 };
 
 function EntryRow({ entry }: { entry: ActivityEntry }) {
@@ -179,7 +179,7 @@ function EntryRow({ entry }: { entry: ActivityEntry }) {
     <li>
       <details className="group">
         <summary className="flex cursor-pointer list-none items-start gap-3 py-3.5 transition-colors hover:bg-sunken/50 sm:px-2 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true" className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${icon.className}`}>
+          <span aria-hidden="true" className={`mt-0.5 w-4 shrink-0 font-mono text-sm leading-5 ${icon.className}`}>
             {icon.glyph}
           </span>
           <div className="min-w-[5.5rem] flex-1">
@@ -224,7 +224,7 @@ function MoveAmount({ move: m }: { move: ActivityMove }) {
   const pct = changePct(m.valueThenUsd, m.valueNowUsd);
   return (
     <div className="tabular">
-      <p className={`truncate text-[15px] font-medium ${m.direction === "in" ? "text-up" : "text-ink"}`} title={m.symbol}>
+      <p className={`truncate font-mono text-[13px] ${m.direction === "in" ? "text-up" : "text-ink"}`} title={m.symbol}>
         {signedAmount(m)}
       </p>
       {m.valueThenUsd === null ? (
@@ -265,13 +265,13 @@ function AppChip({ entry }: { entry: ActivityEntry }) {
   if (!entry.apps) return null;
   if (entry.apps.length > 0)
     return (
-      <span className="shrink-0 rounded-full bg-brass-soft px-2 py-0.5 text-[11px] font-medium text-brass" title={`Interacted with ${entry.apps.join(", ")}`}>
+      <span className="shrink-0 border border-brass/40 px-1.5 py-px font-mono text-[10px] uppercase tracking-wider text-brass" title={`Interacted with ${entry.apps.join(", ")}`}>
         {entry.apps.join(" · ")}
       </span>
     );
   if (entry.unrecognisedPrograms)
     return (
-      <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-3" title="Used a program Vaulta doesn't recognise">
+      <span className="shrink-0 border border-line-strong px-1.5 py-px font-mono text-[10px] uppercase tracking-wider text-ink-3" title="Used a program Vaulta doesn't recognise">
         Unknown app
       </span>
     );
@@ -287,7 +287,7 @@ function appText(entry: ActivityEntry): string {
 
 function EntryDetails({ entry }: { entry: ActivityEntry }) {
   return (
-    <div className="mb-3 ml-11 rounded-lg bg-sunken/60 p-4 text-sm sm:mr-2">
+    <div className="mb-3 ml-7 border-l-2 border-line-strong bg-sunken/50 p-4 text-sm sm:mr-2">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt className="text-ink-3">Time</dt>
         <dd className="text-ink">{entry.timestamp ? `${fullFmt.format(new Date(entry.timestamp * 1000))} UTC` : "Unknown"}</dd>

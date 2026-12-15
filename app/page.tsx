@@ -62,8 +62,8 @@ export default function Home() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-sm">
-        <div className={`mx-auto flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
+      <header className="sticky top-0 z-10 border-b border-ink bg-paper/95 backdrop-blur-sm">
+        <div className={`mx-auto flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
           <button type="button" onClick={reset} className="shrink-0 rounded-md" aria-label="Vaulta home">
             <Logo />
           </button>
@@ -72,9 +72,8 @@ export default function Home() {
           ) : (
             <nav aria-label="Main" className="flex items-center gap-6 text-sm font-medium text-ink-2">
               {[
-                ["#problem", "Problem"],
-                ["#features", "Features"],
-                ["#how", "How it works"],
+                ["#statement", "Statement"],
+                ["#limits", "Scope"],
                 ["#faq", "FAQ"],
               ].map(([href, label]) => (
                 <a key={href} href={href} className="hidden transition hover:text-ink md:inline">
@@ -84,7 +83,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={tryDemo}
-                className="rounded-full border border-line-strong bg-surface px-4 py-2 font-semibold text-ink transition hover:border-ink"
+                className="border border-ink px-3.5 py-1.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-paper"
               >
                 Try the demo
               </button>
@@ -155,14 +154,14 @@ function AddressForm({
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
-        className={`min-w-0 flex-1 rounded-lg border border-line bg-surface font-mono text-ink outline-none transition placeholder:font-sans placeholder:text-ink-3 focus:border-brass ${
-          compact ? "px-3 py-1.5 text-xs" : "rounded-xl px-4 py-4 text-sm"
+        className={`min-w-0 flex-1 border border-line-strong bg-surface font-mono text-ink outline-none transition placeholder:font-sans placeholder:text-ink-3 focus:border-ink ${
+          compact ? "px-3 py-1.5 text-xs" : "px-4 py-3.5 text-sm"
         }`}
       />
       <button
         type="submit"
-        className={`shrink-0 rounded-lg bg-ink font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98] ${
-          compact ? "px-3 py-1.5 text-xs" : "rounded-xl px-6 py-4 text-base font-semibold"
+        className={`shrink-0 bg-ink font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98] ${
+          compact ? "px-3 py-1.5 text-xs" : "px-6 py-3.5 text-sm font-semibold"
         }`}
       >
         {compact ? "View" : "View wallet"}
@@ -249,7 +248,7 @@ function WalletView({
             aria-controls={`panel-${t}`}
             onClick={() => selectTab(t)}
             className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors ${
-              tab === t ? "border-brass text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
+              tab === t ? "border-ink text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
             }`}
           >
             {TAB_LABELS[t]}
@@ -257,19 +256,19 @@ function WalletView({
         ))}
       </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 lg:pt-2">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 lg:pt-2">
         <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" className={visible("activity")}>
-          <SectionTitle>Activity</SectionTitle>
+          <SectionTitle n="01">Activity</SectionTitle>
           {shows("activity") && <ActivityPanel address={address} />}
         </section>
 
-        <div className="space-y-10">
+        <div className="space-y-12">
           <section id="panel-holdings" role="tabpanel" aria-labelledby="tab-holdings" className={visible("holdings")}>
-            <SectionTitle>Holdings</SectionTitle>
+            <SectionTitle n="02">Holdings</SectionTitle>
             <HoldingsPanel state={portfolio.state} onRetry={portfolio.retry} />
           </section>
           <section id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" className={visible("summary")}>
-            <SectionTitle>Monthly</SectionTitle>
+            <SectionTitle n="03">Monthly</SectionTitle>
             {shows("summary") && <SummaryPanel address={address} />}
           </section>
         </div>
@@ -278,8 +277,13 @@ function WalletView({
   );
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-3 hidden text-lg font-bold tracking-tight text-ink lg:block">{children}</h2>;
+function SectionTitle({ n, children }: { n: string; children: ReactNode }) {
+  return (
+    <h2 className="mb-4 hidden items-baseline gap-3 border-t border-ink pt-3 lg:flex">
+      <span className="font-mono text-[11px] font-medium text-ink">{n}</span>
+      <span className="label">/ {children}</span>
+    </h2>
+  );
 }
 
 function Money({ value }: { value: number }) {
@@ -306,11 +310,11 @@ function WalletHeader({
   onDisconnect: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-6 pb-8 pt-8 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-6 pb-10 pt-10 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {connection && (
           <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5 border border-line bg-surface py-1 pl-1 pr-2.5 font-medium text-ink">
               <WalletIcon name={connection.wallet} className="h-4 w-4" />
               Connected with {connection.wallet}
             </span>
@@ -337,17 +341,17 @@ function WalletHeader({
             Solscan ↗
           </a>
         </div>
-        <p className="mt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Total value</p>
+        <p className="label mt-4">Total value</p>
         {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-14 w-48 animate-pulse rounded bg-sunken" />}
         {portfolio.status === "error" && <p className="mt-2 text-sm text-ink-2">Unavailable right now. See Holdings below.</p>}
         {portfolio.status === "done" && (
-          <p className="tabular mt-1 text-5xl font-bold leading-none tracking-tight text-ink sm:text-6xl">
+          <p className="tabular mt-2 font-mono text-5xl font-medium leading-none tracking-[-0.06em] text-ink sm:text-6xl">
             <Money value={portfolio.data.totalUsd} />
           </p>
         )}
       </div>
       {portfolio.status === "done" && (
-        <div className="space-y-1 text-xs text-ink-3 sm:text-right">
+        <div className="space-y-1 font-mono text-[11px] text-ink-3 sm:text-right">
           <p>
             {portfolio.data.tokens.length} {portfolio.data.tokens.length === 1 ? "asset" : "assets"} · Updated{" "}
             {updatedFmt.format(new Date(portfolio.data.fetchedAt))}

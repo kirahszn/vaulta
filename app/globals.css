@@ -9,11 +9,11 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Surfaces */
-  --color-paper: #f7f6f2; /* page background */
-  --color-surface: #ffffff; /* raised areas: panels, inputs */
-  --color-sunken: #efede7; /* hover rows, skeletons, quiet fills */
-  --color-line: #e6e4de; /* hairlines and borders */
-  --color-line-strong: #d6d3ca;
+  --color-paper: #f3f1e9; /* page background */
+  --color-surface: #fbfaf5; /* raised areas: panels, inputs */
+  --color-sunken: #e9e6db; /* hover rows, skeletons, quiet fills */
+  --color-line: #dcd8cb; /* hairlines and borders */
+  --color-line-strong: #c4bfae;
 
   /* Text */
   --color-ink: #16171a; /* primary text, primary buttons */
@@ -22,7 +22,7 @@
 
   /* Brand: used sparingly (logo, selected states, focus) */
   --color-brass: #a07a2e;
-  --color-brass-soft: #f3ead6;
+  --color-brass-soft: #ebe2cc;
   --color-brass-bright: #c9a24d; /* logo dial, buttons on dark */
 
   /* Soft tints for feature icons */
@@ -34,6 +34,15 @@
   /* Sponsor accent: only where CoinGecko is credited */
   --color-gecko: #8dc63f;
   --color-gecko-soft: #eef7e1;
+
+  /* Corners: near-square everywhere, like printed paper. rounded-full stays round. */
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 
   /* Meaning */
   --color-up: #1b7f4c; /* money in, gains */
@@ -68,4 +77,14 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-brass);
   outline-offset: 2px;
+}
+
+/* Small-caps style label: section markers, column heads, statuses. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
 }

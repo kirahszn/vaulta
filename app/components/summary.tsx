@@ -101,24 +101,24 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
 
   return (
     <>
-      <p className="text-xl font-semibold leading-snug tracking-tight text-ink">{s.sentence}</p>
+      <p className="text-xl font-medium leading-snug tracking-[-0.01em] text-ink">{s.sentence}</p>
 
-      <dl className="tabular mt-5 grid grid-cols-3 gap-4 border-y border-line py-4">
+      <dl className="tabular mt-5 grid grid-cols-3 gap-4 border-y border-line py-4 font-mono">
         <div>
-          <dt className="text-xs text-ink-3">Money in</dt>
-          <dd className="mt-0.5 text-lg font-medium text-up">
+          <dt className="label">Money in</dt>
+          <dd className="mt-1 text-[15px] text-up">
             <Usd value={s.receivedUsd} count={receivedCount} />
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-3">Money out</dt>
-          <dd className="mt-0.5 text-lg font-medium text-ink">
+          <dt className="label">Money out</dt>
+          <dd className="mt-1 text-[15px] text-ink">
             <Usd value={s.sentUsd} count={sentCount} />
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-3">Transactions</dt>
-          <dd className="mt-0.5 text-lg font-medium text-ink">{s.transactionCount}</dd>
+          <dt className="label">Transactions</dt>
+          <dd className="mt-1 text-[15px] text-ink">{s.transactionCount}</dd>
         </div>
       </dl>
 
@@ -134,8 +134,8 @@ function SummaryView({ summary: s }: { summary: MonthSummary }) {
       )}
 
       {s.tokens.length > 0 && (
-        <table className="tabular mt-5 w-full text-sm">
-          <caption className="mb-2 text-left text-xs font-medium uppercase tracking-wider text-ink-3">By token</caption>
+        <table className="tabular mt-5 w-full font-mono text-[13px]">
+          <caption className="mb-2 text-left label">By token</caption>
           <thead>
             <tr className="border-b border-line text-left text-xs text-ink-3 [&>th]:pb-2 [&>th]:font-normal">
               <th>Token</th>
@@ -173,12 +173,12 @@ function Insights({ insights: x }: { insights: MonthInsights }) {
   return (
     <dl className="mt-5 space-y-3 text-sm">
       <div>
-        <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Transaction types</dt>
+        <dt className="label">Transaction types</dt>
         <dd className="mt-1 text-ink">{kinds.join(" · ")}</dd>
       </div>
       {x.topAssets.length > 0 && (
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Most used assets</dt>
+          <dt className="label">Most used assets</dt>
           <dd className="mt-1 text-ink">
             {x.topAssets.map((a) => `${a.symbol} (${a.count} ${a.count === 1 ? "tx" : "txs"})`).join(" · ")}
           </dd>
@@ -186,7 +186,7 @@ function Insights({ insights: x }: { insights: MonthInsights }) {
       )}
       {x.appsReadCount > 0 && (
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-ink-3">Apps used</dt>
+          <dt className="label">Apps used</dt>
           <dd className="mt-1 text-ink">
             {x.apps.length === 0
               ? "None recognised"
