@@ -14,7 +14,7 @@ Paste any Solana wallet address. It's read-only: no wallet connection, no signin
 
 On a computer all three sit on one screen, with Activity as the main column. On a phone they are tabs, Activity first.
 
-Swaps are not labelled by the data provider, so Vaulta detects them: a transaction where exactly one token leaves the wallet and a different token arrives is shown as a swap.
+Swaps are not labelled by the data provider, so Vaulta detects them: a transaction where exactly one token leaves the wallet and a different token arrives is shown as a swap. Transactions that move more tokens than that show as "Sent and received" with every amount listed.
 
 Missing data is never shown as $0. If a price isn't available, the app says "Value unavailable"; if a transfer is unclear, it's labelled "Unknown".
 
@@ -35,7 +35,7 @@ All API calls happen on the server (Next.js route handlers). Keys never reach th
 |---|---|---|
 | **Current prices** | `/onchain/simple/networks/solana/token_price/{addresses}` | Holdings values, Activity "worth now" |
 | **Historical SOL prices** | `/coins/solana/market_chart/range` (daily points for past days, intraday for today) | SOL "worth then" |
-| **Pool price data for tokens** | `/onchain/networks/solana/tokens/{mint}/pools` picks the token's most liquid pool, then `/onchain/networks/solana/pools/{pool}/ohlcv/day` gives daily candles | Token "worth then", Summary totals |
+| **Pool price data for tokens** | `/onchain/networks/solana/tokens/{mint}/pools` picks the token's most liquid pool, then `/onchain/networks/solana/pools/{pool}/ohlcv/day` gives daily candles | Token "worth then", Monthly totals |
 | **Token symbols** | `/onchain/networks/solana/tokens/multi/{addresses}` | Fills in names Helius leaves blank (e.g. USDC in some transfers) |
 
 Pricing rules:
@@ -71,8 +71,8 @@ npm test        # unit tests (Vitest)
 
 ## Known limits
 
-- **History:** the Summary covers the current month and the 6 before it. CoinGecko's daily token data only reaches back about 6 months, so older transfers may show "Value unavailable".
-- **No swap detection:** a swap appears as separate in and out transfers inside one transaction. It isn't labelled as a trade, and no profit or loss is calculated.
+- **History:** Monthly covers the current month and the 6 before it. CoinGecko's daily token data only reaches back about 6 months, so older transfers may show "Value unavailable".
+- **Swap detection is a simple rule:** only a transaction where exactly one token leaves and a different one arrives is labelled a swap. Anything more complex shows as "Sent and received". No profit or loss is calculated.
 - **Network fees aren't counted** in any total.
 - **Very busy wallets:** a summary loads up to 200 recent transactions. If the month reaches further back than that, the summary says it's incomplete.
 - **Tokens without a liquid pool** on CoinGecko have no price.

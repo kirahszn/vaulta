@@ -383,13 +383,13 @@ const FEATURES: { title: string; body: string; tone: string; icon: ReactNode }[]
   },
   {
     title: "Swaps spotted for you",
-    body: "Token-for-token trades are grouped into one line, such as “Swapped SOL for USDC”.",
+    body: "Simple trades, where one token leaves and a different one arrives in the same transaction, show as one line such as “Swapped SOL for USDC”.",
     tone: "bg-sky-soft text-sky",
     icon: <SwapIcon />,
   },
   {
     title: "Monthly summary",
-    body: "One sentence per month: what came in, what went out, and across how many transactions.",
+    body: "One sentence per month, for this month and the six before it: what came in, what went out, and across how many transactions. Network fees aren't included.",
     tone: "bg-plum-soft text-plum",
     icon: <CalendarIcon />,
   },
@@ -417,12 +417,12 @@ const PROBLEMS = [
   {
     question: "What did I actually do last week?",
     title: "Explorers show raw data",
-    body: "Signatures, program IDs and lamports. Accurate, but you need to be a developer to read a simple transfer.",
+    body: "Explorers are built for developers: signatures, program IDs and raw amounts. Accurate, but slow to read for a simple money question.",
   },
   {
     question: "What was that worth at the time?",
     title: "Past values get lost",
-    body: "Wallet apps show today's price. What a transfer was worth on the day it happened takes manual digging.",
+    body: "Wallets usually show today's price. Finding what a transfer was worth on the day it happened takes manual digging.",
   },
   {
     question: "How much came in this month?",
@@ -446,21 +446,21 @@ const FAQ = [
   },
   {
     q: "Why do some values say \u201cValue unavailable\u201d?",
-    a: "Vaulta only shows a value when it has a real price for that token on that day. Very new or rarely traded tokens, and transfers older than the available price history, have no price, so Vaulta says so instead of guessing or showing $0.",
+    a: "Vaulta only shows a value when it has a real price for that token on that day. Very new or rarely traded tokens, and transfers older than the available price history (about 6 months for most tokens, about a year for SOL), have no price, so Vaulta says so instead of guessing or showing $0.",
   },
   {
     q: "How does Vaulta know a transfer was a swap?",
-    a: "The data source doesn't label swaps, so Vaulta detects them: if exactly one token leaves the wallet and a different token arrives in the same transaction, it's shown as a swap.",
+    a: "The data source doesn't label swaps, so Vaulta detects them: if exactly one token leaves the wallet and a different token arrives in the same transaction, it's shown as a swap. Trades that move several tokens in one transaction show as “Sent and received” instead, with every amount listed.",
   },
   {
     q: "Does Vaulta store my address?",
-    a: "Vaulta has no database and no accounts. The address you enter is used to fetch that wallet's data for your request. Recent prices are kept in memory for a short time to avoid repeat lookups.",
+    a: "Vaulta has no database and no accounts. The address you enter is only used to fetch that wallet's data for your request. Prices are kept in the server's memory to avoid repeat lookups.",
   },
 ];
 
 const TRUST = [
   { title: "Prices from CoinGecko", body: "Current prices, daily history for SOL, and pool price history for Solana tokens." },
-  { title: "Wallet data from Helius", body: "Balances and transfer history read directly from Solana." },
+  { title: "Wallet data from Helius", body: "Balances and transfer history for any Solana address, from Helius's Solana API." },
   { title: "Missing is never $0", body: "If a token had no price that day, Vaulta says “Value unavailable” instead of guessing." },
   { title: "Unclear stays labelled", body: "Transfers with an unclear direction or token are marked “Unknown”, not hidden or guessed." },
 ];
