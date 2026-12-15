@@ -214,8 +214,8 @@ export function ConnectButtons({
             type="button"
             onClick={() => click(name)}
             disabled={connecting !== null}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition active:scale-[0.99] disabled:opacity-60 ${
-              dark ? "border-paper/30 text-paper hover:border-paper" : "border-line-strong bg-surface text-ink hover:border-ink"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold transition active:scale-[0.99] disabled:opacity-60 ${
+              dark ? "border-paper/30 text-paper hover:border-paper" : "border-line-strong bg-surface/70 text-ink hover:border-brass/70"
             }`}
           >
             <WalletIcon name={name} />

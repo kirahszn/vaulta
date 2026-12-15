@@ -2,60 +2,62 @@
 
 /*
  * Vaulta design tokens. Components use these names (bg-paper, text-ink-2, border-line, …)
- * instead of raw colours, so the whole look is set here.
+ * instead of raw colours, so the whole look is set here. Dark theme: "ink" is the text colour,
+ * "paper" the page.
  */
 @theme inline {
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Surfaces */
-  --color-paper: #f3f1e9; /* page background */
-  --color-surface: #fbfaf5; /* raised areas: panels, inputs */
-  --color-sunken: #e9e6db; /* hover rows, skeletons, quiet fills */
-  --color-line: #dcd8cb; /* hairlines and borders */
-  --color-line-strong: #c4bfae;
+  --color-paper: #0a0d0c; /* page background */
+  --color-surface: #111614; /* raised areas: panels, inputs */
+  --color-sunken: #171d1a; /* hover rows, skeletons, quiet fills */
+  --color-line: #1f2723; /* hairlines and borders */
+  --color-line-strong: #34403a;
 
   /* Text */
-  --color-ink: #16171a; /* primary text, primary buttons */
-  --color-ink-2: #5b5e66; /* secondary text */
-  --color-ink-3: #8e9199; /* labels, captions */
+  --color-ink: #edefe8; /* primary text */
+  --color-ink-2: #a3aba4; /* secondary text */
+  --color-ink-3: #69736c; /* labels, captions */
 
-  /* Brand: used sparingly (logo, selected states, focus) */
-  --color-brass: #a07a2e;
-  --color-brass-soft: #ebe2cc;
-  --color-brass-bright: #c9a24d; /* logo dial, buttons on dark */
+  /* Brand: warm gold, used for highlights, CTAs and glows */
+  --color-brass: #e6b956;
+  --color-brass-soft: #2a2414;
+  --color-brass-bright: #f2cc72;
 
-  /* Soft tints for feature icons */
-  --color-sky: #2f5d9a;
-  --color-sky-soft: #e5edf7;
-  --color-plum: #6b4c8a;
-  --color-plum-soft: #efe8f5;
+  --color-sky: #7fb0ff;
+  --color-sky-soft: #142033;
+  --color-plum: #c3a3ff;
+  --color-plum-soft: #221a33;
 
   /* Sponsor accent: only where CoinGecko is credited */
   --color-gecko: #8dc63f;
-  --color-gecko-soft: #eef7e1;
+  --color-gecko-soft: #1a2410;
 
-  /* Corners: near-square everywhere, like printed paper. rounded-full stays round. */
-  --radius-sm: 2px;
-  --radius: 3px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --radius-2xl: 6px;
-  --radius-3xl: 8px;
+  /* Corners */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 22px;
 
   /* Meaning */
-  --color-up: #1b7f4c; /* money in, gains */
-  --color-down: #b42318; /* money out, losses */
-  --color-caution: #8a5a00; /* partial data */
-  --color-caution-soft: #fbf3df;
+  --color-up: #5fd08f; /* money in, gains */
+  --color-down: #ff7a6b; /* money out, losses */
+  --color-caution: #e8b54a; /* partial data */
+  --color-caution-soft: #2a2312;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html {
+  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
@@ -63,6 +65,13 @@ body {
   background-color: var(--color-paper);
   color: var(--color-ink);
   font-feature-settings: "ss01";
+  /* Soft light spots so the dark page is never flat black. */
+  background-image:
+    radial-gradient(48rem 30rem at 12% -6rem, rgba(230, 185, 86, 0.13), transparent 70%),
+    radial-gradient(40rem 28rem at 95% 18rem, rgba(95, 208, 143, 0.07), transparent 70%),
+    radial-gradient(50rem 30rem at 40% 110%, rgba(230, 185, 86, 0.06), transparent 70%);
+  background-attachment: fixed;
+  overflow-x: clip;
 }
 
 /* Money and amounts always line up in columns. */
@@ -71,7 +80,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-brass-soft);
+  background: rgba(230, 185, 86, 0.35);
 }
 
 :focus-visible {
@@ -84,7 +93,81 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-ink-3);
+}
+
+/* Highlighted phrase in serif headlines. */
+.accent {
+  font-style: italic;
+  color: var(--color-brass);
+  text-shadow: 0 0 28px rgba(230, 185, 86, 0.35);
+}
+
+/* Primary call to action: gold pill with a soft glow. */
+.btn-glow {
+  background: var(--color-brass);
+  color: #15110a;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(242, 204, 114, 0.6), 0 8px 30px -6px rgba(230, 185, 86, 0.55);
+  transition: box-shadow 0.2s, transform 0.1s, background 0.2s;
+}
+.btn-glow:hover {
+  background: var(--color-brass-bright);
+  box-shadow: 0 0 0 1px rgba(242, 204, 114, 0.8), 0 10px 40px -4px rgba(230, 185, 86, 0.75);
+}
+.btn-glow:active {
+  transform: scale(0.99);
+}
+
+/* Glass panel with a faint top light. */
+.panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+}
+
+/* Scroll reveal: content fades up as it enters the screen (see app/components/motion.tsx). */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Ledger ticker: a slow, endless strip of sample transfers. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 60s linear infinite;
+}
+.marquee-wrap:hover .marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
 }

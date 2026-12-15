@@ -5,6 +5,7 @@ import { ActivityPanel } from "./components/activity";
 import { HoldingsPanel, usePortfolio, type PortfolioState } from "./components/holdings";
 import { ConnectButtons, useWalletConnection, WalletIcon, type Connection } from "./components/connect";
 import { Landing } from "./components/landing";
+import { ScrollProgress, useProgress } from "./components/motion";
 import { SummaryPanel } from "./components/summary";
 import { CopyButton, ErrorCard, Logo, shorten, usd } from "./components/ui";
 
@@ -62,7 +63,8 @@ export default function Home() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-ink bg-paper/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-10 border-b border-line bg-paper/75 backdrop-blur-md">
+        <ScrollProgress />
         <div className={`mx-auto flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 ${query ? "max-w-5xl" : "max-w-6xl"}`}>
           <button type="button" onClick={reset} className="shrink-0 rounded-md" aria-label="Vaulta home">
             <Logo />
@@ -83,7 +85,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={tryDemo}
-                className="border border-ink px-3.5 py-1.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-paper"
+                className="btn-glow px-4 py-2 text-sm font-semibold"
               >
                 Try the demo
               </button>
@@ -154,14 +156,14 @@ function AddressForm({
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
-        className={`min-w-0 flex-1 border border-line-strong bg-surface font-mono text-ink outline-none transition placeholder:font-sans placeholder:text-ink-3 focus:border-ink ${
-          compact ? "px-3 py-1.5 text-xs" : "px-4 py-3.5 text-sm"
+        className={`min-w-0 flex-1 rounded-full border border-line-strong bg-surface/80 font-mono text-ink outline-none transition placeholder:font-sans placeholder:text-ink-3 focus:border-brass focus:shadow-[0_0_0_4px_rgba(230,185,86,0.12)] ${
+          compact ? "px-4 py-1.5 text-xs" : "px-5 py-3.5 text-sm"
         }`}
       />
       <button
         type="submit"
-        className={`shrink-0 bg-ink font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98] ${
-          compact ? "px-3 py-1.5 text-xs" : "px-6 py-3.5 text-sm font-semibold"
+        className={`btn-glow shrink-0 font-semibold ${
+          compact ? "px-4 py-1.5 text-xs" : "px-6 py-3.5 text-sm"
         }`}
       >
         {compact ? "View" : "View wallet"}
@@ -224,7 +226,7 @@ function WalletView({
             <button
               type="button"
               onClick={onReset}
-              className="rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-paper transition hover:bg-ink/85 active:scale-[0.98]"
+              className="btn-glow px-4 py-1.5 text-sm font-semibold"
             >
               Try another address
             </button>
@@ -248,7 +250,7 @@ function WalletView({
             aria-controls={`panel-${t}`}
             onClick={() => selectTab(t)}
             className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors ${
-              tab === t ? "border-ink text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
+              tab === t ? "border-brass text-ink" : "border-transparent text-ink-3 hover:text-ink-2"
             }`}
           >
             {TAB_LABELS[t]}
@@ -279,9 +281,10 @@ function WalletView({
 
 function SectionTitle({ n, children }: { n: string; children: ReactNode }) {
   return (
-    <h2 className="mb-4 hidden items-baseline gap-3 border-t border-ink pt-3 lg:flex">
-      <span className="font-mono text-[11px] font-medium text-ink">{n}</span>
-      <span className="label">/ {children}</span>
+    <h2 className="mb-4 hidden items-center gap-3 border-t border-line pt-4 lg:flex">
+      <span className="font-serif text-3xl italic leading-none text-brass [text-shadow:0_0_20px_rgba(230,185,86,0.4)]">{Number(n)}</span>
+      <span aria-hidden="true" className="h-px w-8 bg-gradient-to-r from-brass/70 to-transparent" />
+      <span className="font-serif text-2xl leading-none text-ink">{children}</span>
     </h2>
   );
 }
@@ -293,6 +296,18 @@ function Money({ value }: { value: number }) {
       {whole}
       {cents !== undefined && <span className="text-ink-3">.{cents}</span>}
     </>
+  );
+}
+
+/** Total counts up from $0 over ~1.6 s when it first loads. */
+function AnimatedMoney({ value }: { value: number }) {
+  const p = useProgress(true, 1600);
+  return (
+    <span aria-label={usd.format(value)}>
+      <span aria-hidden="true">
+        <Money value={value * p} />
+      </span>
+    </span>
   );
 }
 
@@ -314,7 +329,7 @@ function WalletHeader({
       <div className="min-w-0">
         {connection && (
           <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
-            <span className="inline-flex items-center gap-1.5 border border-line bg-surface py-1 pl-1 pr-2.5 font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-2.5 font-medium text-ink">
               <WalletIcon name={connection.wallet} className="h-4 w-4" />
               Connected with {connection.wallet}
             </span>
@@ -345,8 +360,8 @@ function WalletHeader({
         {portfolio.status === "loading" && <div role="status" aria-label="Loading total" className="mt-2 h-14 w-48 animate-pulse rounded bg-sunken" />}
         {portfolio.status === "error" && <p className="mt-2 text-sm text-ink-2">Unavailable right now. See Holdings below.</p>}
         {portfolio.status === "done" && (
-          <p className="tabular mt-2 font-mono text-5xl font-medium leading-none tracking-[-0.06em] text-ink sm:text-6xl">
-            <Money value={portfolio.data.totalUsd} />
+          <p className="tabular mt-3 font-serif text-6xl leading-none text-ink [text-shadow:0_0_40px_rgba(230,185,86,0.18)] sm:text-7xl">
+            <AnimatedMoney value={portfolio.data.totalUsd} />
           </p>
         )}
       </div>

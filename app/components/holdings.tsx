@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Portfolio, PortfolioToken } from "@/lib/portfolio";
+import { useProgress } from "./motion";
 import { allocation, type Slice } from "@/lib/portfolio-view";
 import { ErrorCard, ListSkeleton, fetchApi, isRetryable, formatAmount, formatPrice, formatUsd, shorten, type ApiError } from "./ui";
 
@@ -72,21 +73,23 @@ export function HoldingsPanel({ state, onRetry }: { state: PortfolioState; onRet
   );
 }
 
-// Restrained palette from the design tokens: ink, brass, then greys.
-const SLICE_COLORS = ["bg-ink", "bg-brass", "bg-ink-3", "bg-line-strong"];
+// Gold first, then soft grey and green.
+const SLICE_COLORS = ["bg-brass", "bg-ink-2", "bg-up", "bg-line-strong"];
 
 function AllocationBar({ slices }: { slices: Slice[] }) {
+  // The split fills in from the left when holdings first load.
+  const p = useProgress(true, 2500);
   return (
     <figure className="mb-4">
-      <div className="flex h-1.5 w-full gap-px overflow-hidden" role="img" aria-label={slices.map((s) => `${s.label} ${s.pct.toFixed(0)}%`).join(", ")}>
+      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" role="img" aria-label={slices.map((s) => `${s.label} ${s.pct.toFixed(0)}%`).join(", ")}>
         {slices.map((s, i) => (
-          <div key={s.label} className={SLICE_COLORS[i % SLICE_COLORS.length]} style={{ width: `${s.pct}%` }} />
+          <div key={s.label} className={SLICE_COLORS[i % SLICE_COLORS.length]} style={{ width: `${s.pct * p}%` }} />
         ))}
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
         {slices.map((s, i) => (
           <span key={s.label} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={`h-2 w-2 ${SLICE_COLORS[i % SLICE_COLORS.length]}`} />
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SLICE_COLORS[i % SLICE_COLORS.length]}`} />
             {s.label} <span className="tabular text-ink-3">{s.pct < 1 ? "<1" : s.pct.toFixed(0)}%</span>
           </span>
         ))}
@@ -117,7 +120,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
   const [failed, setFailed] = useState(false);
   if (!token.logoUrl || failed) {
     return (
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-sunken font-mono text-[10px] font-medium text-ink-2 ring-1 ring-line">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken font-mono text-[10px] font-medium text-ink-2 ring-1 ring-line">
         {token.symbol.slice(0, 2).toUpperCase()}
       </div>
     );
@@ -133,7 +136,7 @@ function TokenLogo({ token }: { token: PortfolioToken }) {
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-8 w-8 shrink-0 bg-sunken object-cover ring-1 ring-line"
+      className="h-8 w-8 shrink-0 rounded-full bg-sunken object-cover ring-1 ring-line"
     />
   );
 }
