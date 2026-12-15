@@ -172,16 +172,17 @@ export function useInstalledWallets(): Record<WalletName, boolean> {
 }
 
 export function WalletIcon({ name, className = "h-5 w-5" }: { name: WalletName; className?: string }) {
-  // Simple neutral marks (not the brands' logos): a coloured tile with the initial.
-  const bg = name === "Phantom" ? "#ab9ff2" : "#fc7227";
+  // Official app icons, as each wallet publishes them for the Solana wallet adapter (public/wallets/*.svg).
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/wallets/${name.toLowerCase()}.svg`}
+      alt=""
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-md text-[0.65rem] font-bold text-white ${className}`}
-      style={{ background: bg }}
-    >
-      {name[0]}
-    </span>
+      width={20}
+      height={20}
+      className={`inline-block shrink-0 rounded-md ${className}`}
+    />
   );
 }
 
