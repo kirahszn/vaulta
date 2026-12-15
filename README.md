@@ -6,7 +6,7 @@
 
 Vaulta turns any Solana address into a plain-English statement: what it holds, every transfer valued **on the day it happened** and **today**, and a one-sentence summary for each month.
 
-**[Open the live app →](https://vaulta-rust.vercel.app)** &nbsp;·&nbsp; [Watch the demo](#demo-video) &nbsp;·&nbsp; [How CoinGecko is used](#how-coingecko-powers-vaulta) &nbsp;·&nbsp; [Run it locally](#run-it-locally)
+**[Open the live app →](https://vaulta-rust.vercel.app)** &nbsp;·&nbsp; [Watch the demo](https://youtu.be/PYfm0jTEyOw) &nbsp;·&nbsp; [How CoinGecko is used](#how-coingecko-powers-vaulta) &nbsp;·&nbsp; [Run it locally](#run-it-locally)
 
 Built for the **Long Tail hackathon: CoinGecko API × Solana** (Consumer Applications track).
 
@@ -16,11 +16,9 @@ Built for the **Long Tail hackathon: CoinGecko API × Solana** (Consumer Applica
 
 ## Demo video
 
-<!-- YOUTUBE LINK: when the YouTube version is up, add it on the next line, e.g.  ▶ **[Watch on YouTube](https://youtu.be/...)** -->
+[![Watch the Vaulta demo (1:15)](docs/screenshots/video-poster.jpg)](https://youtu.be/PYfm0jTEyOw)
 
-[![Watch the Vaulta demo (1:15)](docs/screenshots/video-poster.jpg)](https://github.com/kirahszn/vaulta/raw/main/docs/vaulta-demo.mp4)
-
-Click the image to play the 75-second walkthrough, or [download the video (MP4, 5 MB)](https://github.com/kirahszn/vaulta/raw/main/docs/vaulta-demo.mp4).
+▶ **[Watch on YouTube](https://youtu.be/PYfm0jTEyOw)** (75 seconds), or [download the MP4 (5 MB)](https://github.com/kirahszn/vaulta/raw/main/docs/vaulta-demo.mp4).
 
 ---
 
