@@ -466,8 +466,8 @@ function Ledger() {
  * While null, a drawn stand-in is shown instead.
  */
 const PHOTOS: { before: { src: string; credit: string } | null; after: { src: string; credit: string } | null } = {
-  before: null,
-  after: null,
+  before: { src: "/people/before.jpg", credit: "Francis Ledger / Unsplash" },
+  after: { src: "/people/after.jpg", credit: "Francis Ledger / Unsplash" },
 };
 
 function PeopleSplit() {
@@ -481,10 +481,13 @@ function PeopleSplit() {
       </Reveal>
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         <Reveal>
-          <PersonPanel photo={PHOTOS.before} tone="before">
+          <PersonPanel
+            photo={PHOTOS.before}
+            tone="before"
+            bubbles={["How much did I actually spend this month?", "Wait… what's even left in here?"]}
+          >
             <p className="label">Without Vaulta</p>
-            <p className="mt-2 font-serif text-2xl leading-snug text-ink">&ldquo;I know I swapped something last week. What was it worth?&rdquo;</p>
-            <div aria-hidden="true" className="mt-3 space-y-0.5 break-all font-mono text-[10px] leading-relaxed text-ink-3">
+            <div aria-hidden="true" className="mt-2 space-y-0.5 break-all font-mono text-[10px] leading-relaxed text-ink-3">
               <p>4sGjMW1sUnHzSxGspuhpqLDx6wiy…</p>
               <p>Program JUP6LkbZbjS1jKKwapdHNy74zcZ3…</p>
               <p>lamports: 1750000000 · decimals: 6</p>
@@ -492,15 +495,25 @@ function PeopleSplit() {
           </PersonPanel>
         </Reveal>
         <Reveal delay={150}>
-          <PersonPanel photo={PHOTOS.after} tone="after">
-            <p className="label !text-brass">With Vaulta</p>
-            <p className="mt-2 font-serif text-2xl leading-snug text-ink">
-              Swapped 1.75 SOL for 250 USDC. Worth <span className="text-up">$250.00</span> that day.
-            </p>
-            <div className="mt-3 flex items-center gap-2 font-mono text-[11px] text-ink-3">
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-up/20 text-[10px] text-up">✓</span>
-              In plain words, priced by CoinGecko · sample
+          <PersonPanel photo={PHOTOS.after} tone="after" bubbles={["Oh. So that's where it went."]}>
+            <div className="flex items-center justify-between">
+              <p className="label !text-brass">With Vaulta · November</p>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-3">Sample</span>
             </div>
+            <dl className="tabular mt-3 grid grid-cols-3 gap-3 font-mono text-[13px]">
+              <div>
+                <dt className="label">In</dt>
+                <dd className="mt-1 text-up">$612.40</dd>
+              </div>
+              <div>
+                <dt className="label">Out</dt>
+                <dd className="mt-1 text-ink">$388.10</dd>
+              </div>
+              <div>
+                <dt className="label">Holding</dt>
+                <dd className="mt-1 text-ink">$1,284.50</dd>
+              </div>
+            </dl>
           </PersonPanel>
         </Reveal>
       </div>
@@ -508,21 +521,60 @@ function PeopleSplit() {
   );
 }
 
-function PersonPanel({ photo, tone, children }: { photo: { src: string; credit: string } | null; tone: "before" | "after"; children: ReactNode }) {
+function PersonPanel({
+  photo,
+  tone,
+  bubbles,
+  children,
+}: {
+  photo: { src: string; credit: string } | null;
+  tone: "before" | "after";
+  bubbles: string[];
+  children: ReactNode;
+}) {
   const after = tone === "after";
+  const [ref, inView] = useInView<HTMLElement>(0.35);
   return (
-    <figure className={`relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl border sm:aspect-[5/5] ${after ? "border-brass/30" : "border-line"}`}>
+    <figure
+      ref={ref}
+      className={`relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl border sm:aspect-[6/5] ${after ? "border-brass/30" : "border-line"}`}
+    >
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.src} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-cover ${after ? "" : "grayscale-[60%]"}`} />
+        <img
+          src={photo.src}
+          alt={after ? "A man smiling and fist-pumping at his laptop" : "A man at his laptop holding his head, confused"}
+          loading="lazy"
+          className={`absolute inset-0 h-full w-full object-cover object-[68%_30%] ${after ? "brightness-[0.8] saturate-[0.9]" : "brightness-[0.62] saturate-[0.45]"}`}
+        />
       ) : (
         <StandIn after={after} />
       )}
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-paper via-paper/40 to-transparent" />
-      <div className={`relative m-4 rounded-2xl border p-5 backdrop-blur-md sm:m-5 ${after ? "border-brass/30 bg-surface/80 shadow-[0_0_40px_-10px_rgba(230,185,86,0.45)]" : "border-line bg-surface/75"}`}>
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-paper via-paper/30 to-paper/10" />
+      {!after && <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(30rem_20rem_at_70%_20%,transparent,rgba(10,13,12,0.5))]" />}
+      {after && <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(26rem_18rem_at_65%_25%,rgba(230,185,86,0.18),transparent_70%)]" />}
+
+      {/* What he's thinking: pops in once the panel is on screen. */}
+      <div className="absolute left-4 top-4 flex max-w-[62%] flex-col items-start gap-2 sm:left-5 sm:top-5">
+        {bubbles.map((b, i) => (
+          <p
+            key={b}
+            style={{ transitionDelay: `${400 + i * 700}ms` }}
+            className={`relative rounded-2xl rounded-bl-sm px-3.5 py-2 text-[13px] font-medium leading-snug shadow-lg transition-all duration-500 sm:text-sm ${
+              inView ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
+            } ${after ? "bg-brass text-[#15110a] shadow-brass/30" : "bg-ink text-paper"}`}
+          >
+            {b}
+          </p>
+        ))}
+      </div>
+
+      <div
+        className={`relative m-4 rounded-2xl border p-4 backdrop-blur-md sm:m-5 sm:p-5 ${after ? "border-brass/30 bg-surface/80 shadow-[0_0_40px_-10px_rgba(230,185,86,0.45)]" : "border-line bg-surface/75"}`}
+      >
         {children}
       </div>
-      {photo && <figcaption className="absolute right-4 top-3 text-[10px] text-ink/60">Photo: {photo.credit}</figcaption>}
+      {photo && <figcaption className="absolute bottom-1 right-4 text-[10px] text-ink-3">Photo: {photo.credit}</figcaption>}
     </figure>
   );
 }
